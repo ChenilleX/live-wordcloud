@@ -1,8 +1,28 @@
 # Live WordCloud · 现场实时互动词图与关键词词云系统
 
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0-339933?logo=nodedotjs&logoColor=white)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-38bdf8)
+![License](https://img.shields.io/badge/License-MIT-6366f1)
+
 一款 **零外部依赖（Zero Dependencies）**、纯 Node.js 原生构建的现场演讲 / 课堂 / 沙龙大屏互动系统。
 
 观众用手机扫码发送一句话，实时以 **星河漂浮卡片 / 零重叠防遮挡弹幕流 / 实时生长词云** 呈现在暗黑科技风投影大屏上；互动结束一键触发 **粒子汇聚动效**，基于 `Intl.Segmenter` 自动中文分词生成高清关键词词云，支持点击热词弹窗查看原句与一键导出 **4K 超清 PNG 词云图**。
+
+---
+
+## 效果预览
+
+### 1. 纯净投影大屏（实时星河词图 ⇄ 粒子汇聚关键词词云）
+
+| 实时收集阶段 · 星河漂浮词图 | 互动收尾阶段 · 中文关键词词云（支持点击看原句 / 导出 4K 图） |
+| :---: | :---: |
+| ![实时收集星河词图](docs/images/screen-constellation.jpg) | ![关键词词云效果](docs/images/screen-wordcloud.jpg) |
+
+### 2. 移动端体验（观众扫码提交 & 主持人手机遥控）
+
+| 观众扫码提交页 (`/m`) | 主持人手机遥控端 (`/remote`) |
+| :---: | :---: |
+| <img src="docs/images/mobile-submit.jpg" alt="观众扫码提交页" width="260" /> | <img src="docs/images/mobile-remote.jpg" alt="主持人手机遥控端" width="260" /> |
 
 ---
 
@@ -114,6 +134,8 @@ live-wordcloud/
 │   ├── admin.html               # 电脑端管理员后台
 │   ├── remote.html              # 手机遥控端（带口令保护）
 │   └── m.html                   # 观众极速扫码提交页（SSR 内联配置 + 自动重试）
+├── docs/
+│   └── images/                  # README 效果预览截图
 ├── runtime/                     # 可选：存放 Windows 便携二进制（node.exe 等）
 ├── cpolar.config.example.json   # cpolar 配置模板
 ├── sakura.config.example.json   # SakuraFrp 配置模板
