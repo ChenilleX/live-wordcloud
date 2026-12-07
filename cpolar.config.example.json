@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "authtoken": "YOUR_CPOLAR_AUTHTOKEN_HERE",
+  "region": "cn_top",
+  "subdomain": "",
+  "preferHttps": true
+}

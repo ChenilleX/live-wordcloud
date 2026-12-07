@@ -1,0 +1,20 @@
+# Tunnel secrets & user configs (NEVER commit!)
+cpolar.config.json
+sakura.config.json
+
+# Runtime session data, archives & generated tunnel configs
+data/
+
+# Portable binaries & installers (optional local bundling)
+runtime/*.exe
+runtime/*.dll
+*.zip
+*.msi
+*.7z
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+node_modules/

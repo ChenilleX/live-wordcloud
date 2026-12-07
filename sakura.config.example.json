@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "token": "YOUR_SAKURAFRP_TOKEN_HERE",
+  "tunnelId": "12345678",
+  "scheme": "http",
+  "customPublicUrl": ""
+}

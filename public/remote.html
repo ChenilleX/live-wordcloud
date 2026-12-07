@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>📱 手机遥控端 · 互动大屏中控</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #11182b;
+      --card: #19223a;
+      --input: #0c1222;
+      --border: #2a3758;
+      --cyan: #38bdf8;
+      --indigo: #6366f1;
+      --green: #22c55e;
+      --yellow: #facc15;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --sub: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 12px 12px 44px;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topbar-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 22px; font-family: monospace; color: var(--cyan); }
+    .stat span { font-size: 11px; color: var(--sub); }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-hd {
+      font-size: 13px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 12px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-hero {
+      width: 100%;
+      padding: 15px;
+      font-size: 16px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: rgba(125, 211, 252, 0.5);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.3);
+    }
+    .btn-warm {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fde68a;
+      color: #111827;
+    }
+    .btn-green { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn-sm { padding: 8px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-xs { padding: 5px 8px; font-size: 11px; border-radius: 7px; }
+    .btn.active { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #fff; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .field-inline {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .field-inline input {
+      width: 62px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: monospace;
+      text-align: right;
+      outline: none;
+    }
+    .prog-wrap {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      transition: width 0.25s;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 46vh;
+      overflow-y: auto;
+    }
+    .msg-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-card.pending { border-left-color: var(--yellow); background: rgba(250, 204, 21, 0.08); }
+    .msg-card.rejected { border-left-color: var(--red); opacity: 0.6; }
+    .msg-txt { font-size: 14px; line-height: 1.45; }
+    .msg-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--sub); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1e293b;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 99;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-title">📱 手机遥控端</div>
+    <span class="pill" id="elPhasePill">连接中…</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stApproved">0</b><span>已上屏心声</span></div>
+    <div class="stat"><b id="stPending" style="color:var(--yellow);">0</b><span>待审核</span></div>
+    <div class="stat"><b id="stKeywords" style="color:#c084fc;">0</b><span>提炼热词</span></div>
+  </div>
+
+  <!-- Primary Stage Remote -->
+  <section class="panel">
+    <div class="panel-hd"><span>🎬 舞台核心控制</span></div>
+    <button class="btn btn-hero" id="btnTogglePhase">✨ 结束收集 · 大屏生成关键词词云</button>
+    <div class="grid-2">
+      <button class="btn" id="btnQrZoom">🔍 放大/缩小二维码</button>
+      <button class="btn btn-green" id="btnExportPng">📥 大屏保存4K词云</button>
+    </div>
+  </section>
+
+  <!-- Warmup Anti-Silence Timed Random Scheduler -->
+  <section class="panel">
+    <div class="panel-hd">
+      <span>🔥 防冷场 · 预设消息定时随机投放</span>
+      <span id="elWarmupBadge" style="font-size:11px; color:var(--sub);">待命</span>
+    </div>
+    <div class="row">
+      <div class="field-inline"><span>起始(秒)</span><input type="number" id="inpWarmStart" min="0" max="600" value="0" /></div>
+      <div class="field-inline"><span>终止(秒)</span><input type="number" id="inpWarmEnd" min="2" max="600" value="60" /></div>
+    </div>
+    <div id="elWarmupProgressBox" style="display:none; flex-direction:column; gap:5px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:#fde047;">
+        <span id="elWarmupProgressText">已投放 0 / 0 条</span>
+        <span id="elWarmupCountdown">剩余 --s</span>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" id="elWarmupProgFill"></div></div>
+    </div>
+    <div class="grid-2">
+      <button class="btn btn-warm" id="btnWarmupStart">🚀 开始随机投放</button>
+      <button class="btn btn-danger" id="btnWarmupStop">⏹ 停止投放</button>
+    </div>
+    <div style="font-size:11px; color:var(--sub);" id="elWarmupPoolSummary">
+      预设消息池共 0 条（可在电脑管理员后台自由增删文案）
+    </div>
+  </section>
+
+  <!-- Visual Style Quick Switch -->
+  <section class="panel">
+    <div class="panel-hd"><span>🎨 大屏动效与配色</span></div>
+    <div class="grid-3">
+      <button class="btn btn-sm" data-vmode="constellation">星河词图</button>
+      <button class="btn btn-sm" data-vmode="danmaku">弹幕流</button>
+      <button class="btn btn-sm" data-vmode="livecloud">实时词云</button>
+    </div>
+    <div class="grid-4">
+      <button class="btn btn-xs" data-pal="cyber">赛博青紫</button>
+      <button class="btn btn-xs" data-pal="gold">鎏金盛典</button>
+      <button class="btn btn-xs" data-pal="aurora">极光霓虹</button>
+      <button class="btn btn-xs" data-pal="youth">青春活力</button>
+    </div>
+    <div class="switch-row">
+      <span>开启「先审后上屏」（防恶搞）</span>
+      <input type="checkbox" id="chkApproval" style="width:20px; height:20px;" />
+    </div>
+  </section>
+
+  <!-- Live Moderation Queue -->
+  <section class="panel">
+    <div class="panel-hd">
+      <span>💬 实时留言控台</span>
+      <button class="btn btn-xs btn-green" id="btnApproveAll">✅ 一键通过待审</button>
+    </div>
+    <div class="grid-3">
+      <button class="btn btn-xs active" data-filter="all">全部 (<span id="cntAll">0</span>)</button>
+      <button class="btn btn-xs" data-filter="pending">待审 (<span id="cntPending">0</span>)</button>
+      <button class="btn btn-xs" data-filter="approved">已上屏 (<span id="cntApproved">0</span>)</button>
+    </div>
+    <div class="msg-list" id="elMsgList"></div>
+  </section>
+
+  <button class="btn btn-danger" id="btnClearStage" style="width:100%;">🗑️ 归档并清空大屏（准备正式开场）</button>
+
+  <div class="toast" id="elToast"></div>
+
+  <script>
+    "use strict";
+    const ADMIN_KEY = new URLSearchParams(location.search).get("k") || "";
+    let state = null;
+    let currentFilter = "all";
+    let syncedWarmupInputs = false;
+
+    const elToast = document.getElementById("elToast");
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elToast.classList.remove("show"), 2300);
+    }
+
+    async function apiPost(url, body = {}) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(ADMIN_KEY ? { "X-Admin-Key": ADMIN_KEY } : {})
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) showToast(data.message || "操作失败");
+      return data;
+    }
+
+    function renderWarmupBar() {
+      if (!state) return;
+      const ws = state.warmupStatus || {};
+      const box = document.getElementById("elWarmupProgressBox");
+      const badge = document.getElementById("elWarmupBadge");
+      if (ws.running) {
+        box.style.display = "flex";
+        badge.textContent = "🔥 投放中";
+        badge.style.color = "#fde047";
+        const pct = ws.totalCount > 0 ? Math.min(100, (ws.sentCount / ws.totalCount) * 100) : 0;
+        const remSec = Math.max(0, Math.ceil((ws.endsAt - Date.now()) / 1000));
+        document.getElementById("elWarmupProgressText").textContent = `已随机投放 ${ws.sentCount} / ${ws.totalCount} 条`;
+        document.getElementById("elWarmupCountdown").textContent = `剩余约 ${remSec}s`;
+        document.getElementById("elWarmupProgFill").style.width = `${pct.toFixed(1)}%`;
+      } else {
+        box.style.display = "none";
+        badge.textContent = ws.sentCount > 0 && ws.sentCount === ws.totalCount ? `✅ 上轮已发完 ${ws.totalCount} 条` : "待命";
+        badge.style.color = "#94a3b8";
+      }
+    }
+
+    setInterval(renderWarmupBar, 1000);
+
+    function render() {
+      if (!state) return;
+      const { config, stats, messages } = state;
+      const isCloud = config.phase === "wordcloud";
+
+      document.getElementById("elPhasePill").textContent = isCloud ? "✨ 词云已生成" : "🟢 实时收集中";
+      document.getElementById("btnTogglePhase").textContent = isCloud ? "↩ 返回继续收集阶段" : "✨ 结束收集 · 大屏生成关键词词云";
+      document.getElementById("btnQrZoom").textContent = config.qrExpanded ? "🗕 缩小大屏二维码" : "🔍 放大大屏二维码";
+
+      document.getElementById("stApproved").textContent = stats.approvedCount;
+      document.getElementById("stPending").textContent = stats.pendingCount;
+      document.getElementById("stKeywords").textContent = stats.keywordCount;
+      document.getElementById("cntAll").textContent = messages.length;
+      document.getElementById("cntPending").textContent = stats.pendingCount;
+      document.getElementById("cntApproved").textContent = stats.approvedCount;
+
+      document.querySelectorAll("[data-vmode]").forEach((b) => b.classList.toggle("active", b.dataset.vmode === config.visualMode));
+      document.querySelectorAll("[data-pal]").forEach((b) => b.classList.toggle("active", b.dataset.pal === config.palette));
+      document.getElementById("chkApproval").checked = !!config.requireApproval;
+
+      const wCfg = config.warmup || { startSec: 0, endSec: 60, messages: [] };
+      if (!syncedWarmupInputs) {
+        syncedWarmupInputs = true;
+        document.getElementById("inpWarmStart").value = wCfg.startSec ?? 0;
+        document.getElementById("inpWarmEnd").value = wCfg.endSec ?? 60;
+      }
+      document.getElementById("elWarmupPoolSummary").textContent =
+        `预设消息池共 ${(wCfg.messages || []).length} 条 · 将在设定起止秒数内自动随机分散上屏`;
+      renderWarmupBar();
+
+      // Messages
+      const listEl = document.getElementById("elMsgList");
+      listEl.innerHTML = "";
+      const filtered = [...messages].reverse().filter((m) => {
+        if (currentFilter === "pending") return m.status === "pending";
+        if (currentFilter === "approved") return m.status === "approved";
+        return true;
+      }).slice(0, 60);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#64748b; padding:24px 0; font-size:13px;">暂无留言</div>`;
+      } else {
+        filtered.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = `msg-card ${m.status}`;
+          const safe = m.text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+          const timeStr = new Date(m.createdAt).toLocaleTimeString("zh-CN", { hour12: false });
+          div.innerHTML = `
+            <div class="msg-txt">${safe}</div>
+            <div class="msg-foot">
+              <span>${m.nick || "匿名"} · ${timeStr}${m.isWarmup ? " · 预设" : ""}</span>
+              <div class="row" style="gap:5px;">
+                ${m.status !== "approved" ? `<button class="btn btn-xs btn-green" data-act="approve">通过</button>` : ""}
+                ${m.status === "approved" ? `<button class="btn btn-xs" data-act="reject">下屏</button>` : ""}
+                <button class="btn btn-xs btn-danger" data-act="delete">删</button>
+              </div>
+            </div>
+          `;
+          div.querySelectorAll("[data-act]").forEach((btn) => {
+            btn.onclick = () => apiPost(`/api/admin/message/${encodeURIComponent(m.id)}`, { action: btn.dataset.act });
+          });
+          listEl.appendChild(div);
+        });
+      }
+    }
+
+    // Handlers
+    document.getElementById("btnTogglePhase").onclick = async () => {
+      if (!state) return;
+      const next = state.config.phase === "wordcloud" ? "collecting" : "wordcloud";
+      await apiPost("/api/admin/config", { phase: next, qrExpanded: false });
+      showToast(next === "wordcloud" ? "已令大屏汇聚生成词云 ✨" : "已切回实时收集阶段");
+    };
+    document.getElementById("btnQrZoom").onclick = () => {
+      if (!state) return;
+      apiPost("/api/admin/config", { qrExpanded: !state.config.qrExpanded, phase: "collecting" });
+    };
+    document.getElementById("btnExportPng").onclick = async () => {
+      await apiPost("/api/admin/export-screen-png");
+      showToast("已通知大屏电脑自动保存 4K 词云图！");
+    };
+    document.getElementById("btnWarmupStart").onclick = async () => {
+      const startSec = Math.max(0, Number(document.getElementById("inpWarmStart").value) || 0);
+      const endSec = Math.max(startSec + 1, Number(document.getElementById("inpWarmEnd").value) || 60);
+      const r = await apiPost("/api/admin/warmup/start", { startSec, endSec });
+      if (r.ok) showToast(`已启动！${r.warmupStatus.totalCount} 条预设消息将在 ${startSec}~${endSec}s 内随机上屏`);
+    };
+    document.getElementById("btnWarmupStop").onclick = async () => {
+      await apiPost("/api/admin/warmup/stop");
+      showToast("已停止预设消息投放");
+    };
+    document.querySelectorAll("[data-vmode]").forEach((b) => {
+      b.onclick = () => apiPost("/api/admin/config", { visualMode: b.dataset.vmode, phase: "collecting" });
+    });
+    document.querySelectorAll("[data-pal]").forEach((b) => {
+      b.onclick = () => apiPost("/api/admin/config", { palette: b.dataset.pal });
+    });
+    document.getElementById("chkApproval").onchange = (e) => {
+      apiPost("/api/admin/config", { requireApproval: e.target.checked });
+      showToast(e.target.checked ? "已开启先审后上屏" : "已切换为直发上屏");
+    };
+    document.getElementById("btnApproveAll").onclick = async () => {
+      const r = await apiPost("/api/admin/approve-all");
+      showToast(`已通过 ${r.approved || 0} 条待审留言`);
+    };
+    document.getElementById("btnClearStage").onclick = async () => {
+      if (!confirm("确定清空大屏留言准备正式开场吗？（旧记录会自动备份）")) return;
+      await apiPost("/api/admin/clear");
+      showToast("大屏已清空，随时开场！");
+    };
+    document.querySelectorAll("[data-filter]").forEach((b) => {
+      b.onclick = () => {
+        currentFilter = b.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((x) => x.classList.toggle("active", x === b));
+        render();
+      };
+    });
+
+    async function fetchSnapshot() {
+      const url = `/api/state?scope=admin${ADMIN_KEY ? "&k=" + encodeURIComponent(ADMIN_KEY) : ""}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) {
+        state = await res.json();
+        render();
+      }
+    }
+
+    function connectSSE() {
+      const url = `/api/events?scope=admin${ADMIN_KEY ? "&k=" + encodeURIComponent(ADMIN_KEY) : ""}`;
+      const es = new EventSource(url);
+      const onSnap = (e) => { state = JSON.parse(e.data); render(); };
+      es.addEventListener("init", onSnap);
+      es.addEventListener("state_updated", onSnap);
+      es.addEventListener("phase_changed", onSnap);
+      es.addEventListener("cleared", onSnap);
+      es.addEventListener("message_approved", (e) => {
+        const d = JSON.parse(e.data);
+        if (state) {
+          state.messages.push(d.message);
+          state.stats = d.stats;
+          state.keywords = d.keywords || state.keywords;
+          if (d.warmupStatus) state.warmupStatus = d.warmupStatus;
+          render();
+        } else {
+          fetchSnapshot();
+        }
+      });
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 2500);
+      };
+    }
+
+    fetchSnapshot();
+    connectSSE();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "live-wordcloud",
+  "version": "1.0.0",
+  "description": "Zero-dependency live interactive word-graph, danmaku & Chinese keyword word-cloud projection system for speeches, classes, and events.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node launcher.js",
+    "server": "node server.js",
+    "stress-test": "node stress-test.js"
+  },
+  "keywords": [
+    "wordcloud",
+    "danmaku",
+    "live-interaction",
+    "presentation",
+    "projection",
+    "sse",
+    "zero-dependency",
+    "qrcode",
+    "chinese-nlp"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>互动大屏 · 实时词图 & 关键词词云</title>
+  <style>
+    :root {
+      --bg-deep: #040714;
+      --bg-mid: #0a1128;
+      --glass: rgba(12, 20, 44, 0.72);
+      --glass-strong: rgba(10, 17, 38, 0.88);
+      --border: rgba(96, 165, 250, 0.25);
+      --border-bright: rgba(56, 189, 248, 0.55);
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --purple: #c084fc;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 20%, #0f1b3d 0%, #050918 58%, #02040c 100%);
+      color: var(--text-main);
+      font-family: "Microsoft YaHei", "PingFang SC", "HarmonyOS Sans SC", system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #stageCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Top Stage Header */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px 32px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 10;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(4, 7, 20, 0.85) 0%, rgba(4, 7, 20, 0.35) 68%, transparent 100%);
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 92%;
+    }
+
+    .main-title {
+      font-size: clamp(24px, 2.7vw, 42px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(95deg, #ffffff 0%, #bae6fd 45%, #c4b5fd 85%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(56, 189, 248, 0.3));
+      line-height: 1.2;
+    }
+
+    .sub-title {
+      font-size: clamp(13px, 1.15vw, 18px);
+      color: #cbd5e1;
+      opacity: 0.9;
+      letter-spacing: 0.4px;
+    }
+
+    /* New Message Spotlight Banner */
+    .spotlight-banner {
+      position: fixed;
+      top: 104px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 12;
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.28), rgba(168, 85, 247, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      backdrop-filter: blur(16px);
+      border-radius: 999px;
+      padding: 10px 26px;
+      max-width: 72vw;
+      font-size: clamp(16px, 1.4vw, 22px);
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spotlight-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .spotlight-tag {
+      display: inline-block;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+
+    /* QR Code Card (Corner or Center Expanded) */
+    .qr-card {
+      position: fixed;
+      left: 28px;
+      bottom: 30px;
+      z-index: 15;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(18px);
+      border-radius: 18px;
+      padding: 14px;
+      width: 214px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.18);
+      transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .qr-card.expanded {
+      left: 50%;
+      bottom: 50%;
+      transform: translate(-50%, 50%);
+      width: min(410px, 84vw);
+      padding: 24px 26px;
+      border-width: 2px;
+      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(56, 189, 248, 0.35);
+      z-index: 30;
+    }
+
+    .qr-card.hidden-cloud {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(30px) scale(0.9);
+    }
+
+    .qr-img-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+
+    .qr-img-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .qr-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .qr-card.expanded .qr-title {
+      font-size: 22px;
+    }
+
+    .qr-url {
+      font-size: 11px;
+      color: #7dd3fc;
+      font-family: monospace;
+      word-break: break-all;
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    .qr-card.expanded .qr-url {
+      font-size: 14px;
+    }
+
+    .qr-warn {
+      font-size: 11px;
+      color: #fde047;
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      padding: 4px 8px;
+      border-radius: 8px;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* Top Keywords Ribbon (shown in wordcloud phase) */
+    .top-words-ribbon {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 90vw;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 999px;
+      padding: 8px 20px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-words-ribbon.show {
+      display: flex;
+    }
+
+    .rank-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .rank-chip:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .rank-num {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+    }
+
+    .rank-chip:nth-child(2) .rank-num { background: #f59e0b; color: #111827; }
+    .rank-chip:nth-child(3) .rank-num { background: #38bdf8; color: #082f49; }
+    .rank-chip:nth-child(4) .rank-num { background: #a855f7; color: #fff; }
+
+    /* Hover Tooltip on Word Cloud */
+    .word-tooltip {
+      position: fixed;
+      z-index: 25;
+      pointer-events: none;
+      background: rgba(7, 12, 28, 0.94);
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* Keyword Quote Drill-Down Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 20, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(680px, 92vw);
+      max-height: 78vh;
+      background: #0c142c;
+      border: 1px solid var(--border-bright);
+      border-radius: 18px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .modal-head h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .modal-body {
+      padding: 16px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quote-item {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-left: 3px solid var(--cyan);
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-size: 16px;
+      line-height: 1.55;
+      color: #f1f5f9;
+    }
+
+    .quote-item mark {
+      background: rgba(251, 191, 36, 0.28);
+      color: #fde047;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .quote-meta {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* Subtle Corner Fullscreen Trigger (invisible when idle, zero distraction on projection) */
+    .corner-fs-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(9, 15, 34, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.3s, border-color 0.2s, background 0.2s;
+    }
+
+    .corner-fs-btn.awake,
+    .corner-fs-btn:hover {
+      opacity: 0.78;
+    }
+
+    .corner-fs-btn:hover {
+      opacity: 1;
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .dock-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .dock-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    /* Empty State Prompt */
+    .empty-center {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+      text-align: center;
+      padding: 20px;
+      transition: opacity 0.4s;
+    }
+
+    .empty-center.hide {
+      opacity: 0;
+    }
+
+    .empty-center h2 {
+      font-size: clamp(24px, 2.4vw, 38px);
+      font-weight: 800;
+      color: rgba(226, 232, 240, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .empty-center p {
+      font-size: 16px;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    /* Toast */
+    .stage-toast {
+      position: fixed;
+      top: 96px;
+      right: 28px;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.25s;
+      pointer-events: none;
+    }
+    .stage-toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <canvas id="stageCanvas"></canvas>
+
+  <!-- Header (Pure Title Only — No Top-Right Status Clutter) -->
+  <header class="top-bar">
+    <div class="title-block">
+      <h1 class="main-title" id="elTitle">现场实时互动 · 写下你的想法</h1>
+      <div class="sub-title" id="elSubtitle">手机相机 / 微信扫码，发送一句话点亮互动星河</div>
+    </div>
+  </header>
+
+  <!-- Spotlight Banner -->
+  <div class="spotlight-banner" id="elSpotlight">
+    <span class="spotlight-tag">新心声</span>
+    <span id="elSpotlightText"></span>
+  </div>
+
+  <!-- Empty Prompt -->
+  <div class="empty-center" id="elEmptyCenter">
+    <h2>等待第一条声音点亮星河…</h2>
+    <p>手机扫描左下角二维码，写下一句你的真实想法</p>
+  </div>
+
+  <!-- QR Card -->
+  <div class="qr-card" id="elQrCard" title="点击放大 / 缩小二维码">
+    <div class="qr-img-box">
+      <img id="elQrImg" alt="扫码参与互动二维码" />
+    </div>
+    <div class="qr-title">手机相机 / 微信扫码 · 写下心声</div>
+    <div class="qr-url" id="elQrUrl">加载中…</div>
+    <div class="qr-warn" id="elQrWarn" style="display:none;">正在连接网络…</div>
+  </div>
+
+  <!-- Top 5 Keywords Ribbon (Word Cloud Phase) -->
+  <div class="top-words-ribbon" id="elTopRibbon"></div>
+
+  <!-- Hover Tooltip -->
+  <div class="word-tooltip" id="elTooltip"></div>
+
+  <!-- Drill-Down Quotes Modal -->
+  <div class="modal-backdrop" id="elModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="elModalTitle">关键词原句</h3>
+        <button class="dock-btn" id="btnCloseModal">关闭 (Esc)</button>
+      </div>
+      <div class="modal-body" id="elModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Discreet Auto-Hide Fullscreen Trigger Only (No Sensitive Admin Controls on Big Screen) -->
+  <button class="corner-fs-btn" id="btnFullscreen" title="全屏投影 (F / F11)">⛶</button>
+
+  <div class="stage-toast" id="elToast"></div>
+
+  <script>
+    "use strict";
+
+    // =========================================================================
+    // 1. Palettes & Global Stage State
+    // =========================================================================
+    const PALETTES = {
+      cyber: {
+        bgStops: ["#0f1b3d", "#050918", "#02040c"],
+        words: ["#38bdf8", "#fbbf24", "#c084fc", "#2dd4bf", "#818cf8", "#f472b6", "#e0f2fe", "#a5f3fc"],
+        cardBorder: "rgba(56, 189, 248, 0.45)",
+        cardGlow: "rgba(56, 189, 248, 0.25)",
+        particle: ["#38bdf8", "#818cf8", "#c084fc", "#fbbf24"]
+      },
+      gold: {
+        bgStops: ["#29150c", "#12080a", "#060306"],
+        words: ["#fbbf24", "#fde68a", "#fb7185", "#f97316", "#fffbeb", "#f59e0b", "#fda4af", "#fcd34d"],
+        cardBorder: "rgba(251, 191, 36, 0.5)",
+        cardGlow: "rgba(251, 191, 36, 0.25)",
+        particle: ["#fbbf24", "#f97316", "#fde68a", "#fb7185"]
+      },
+      aurora: {
+        bgStops: ["#09242e", "#051021", "#020612"],
+        words: ["#34d399", "#22d3ee", "#a78bfa", "#4ade80", "#67e8f9", "#f472b6", "#d1fae5", "#38bdf8"],
+        cardBorder: "rgba(52, 211, 153, 0.48)",
+        cardGlow: "rgba(34, 211, 238, 0.25)",
+        particle: ["#34d399", "#22d3ee", "#a78bfa", "#67e8f9"]
+      },
+      youth: {
+        bgStops: ["#1a1440", "#0d0b26", "#050414"],
+        words: ["#f472b6", "#38bdf8", "#facc15", "#4ade80", "#fb923c", "#c084fc", "#ffffff", "#67e8f9"],
+        cardBorder: "rgba(244, 114, 182, 0.48)",
+        cardGlow: "rgba(192, 132, 252, 0.25)",
+        particle: ["#f472b6", "#38bdf8", "#facc15", "#4ade80"]
+      }
+    };
+
+    const stage = {
+      config: {
+        title: "现场实时互动 · 写下你的想法",
+        subtitle: "手机相机 / 微信扫码，发送一句话点亮互动星河",
+        phase: "collecting",
+        visualMode: "constellation",
+        palette: "cyber",
+        qrExpanded: false
+      },
+      qrTargetUrl: "",
+      cpolar: { enabled: false, status: "idle", effectiveUrl: "" },
+      sakura: { enabled: false, status: "idle", effectiveUrl: "" },
+      messages: [],
+      keywords: [],
+      stats: { approvedCount: 0, keywordCount: 0 },
+
+      // Visual entities
+      stars: [],
+      cards: [],       // floating constellation sentence cards
+      danmaku: [],     // scrolling danmaku bullets
+      particles: [],   // neon burst & convergence particles
+      placedWords: [], // computed non-overlapping word cloud positions
+      hoveredWord: null,
+      colorCursor: 0,
+      danmakuLaneCursor: 0,
+
+      // Transition animation ('none' | 'converging' | 'blooming')
+      transition: { state: "none", startMs: 0, convergeMs: 850, bloomMs: 850 }
+    };
+
+    // =========================================================================
+    // 2. Canvas Setup & Starfield
+    // =========================================================================
+    const canvas = document.getElementById("stageCanvas");
+    const ctx = canvas.getContext("2d");
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initStars();
+      layoutWordCloud();
+      relayoutDanmakuLanes(false);
+    }
+
+    function initStars() {
+      const count = Math.min(130, Math.floor((viewW * viewH) / 14000));
+      stage.stars = Array.from({ length: count }, () => ({
+        x: Math.random() * viewW,
+        y: Math.random() * viewH,
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random() * 0.6 + 0.2,
+        vx: (Math.random() - 0.5) * 8,
+        vy: (Math.random() - 0.5) * 6,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // =========================================================================
+    // 3. Particle Bursts & Constellation Card Entities
+    // =========================================================================
+    function spawnBurst(x, y, count = 22) {
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 220;
+        stage.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: Math.random() * 3.2 + 1.2,
+          color: pal.particle[i % pal.particle.length],
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.7,
+          mode: "burst"
+        });
+      }
+    }
+
+    function hexToCardFill(hex, tintAlpha = 0.22) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#38bdf8");
+      if (!m) return "rgba(11, 20, 44, 0.84)";
+      const r = Math.round(10 * (1 - tintAlpha) + parseInt(m[1], 16) * tintAlpha);
+      const g = Math.round(18 * (1 - tintAlpha) + parseInt(m[2], 16) * tintAlpha);
+      const b = Math.round(38 * (1 - tintAlpha) + parseInt(m[3], 16) * tintAlpha);
+      return `rgba(${r}, ${g}, ${b}, 0.84)`;
+    }
+
+    // =========================================================================
+    // 3b. Zero-Overlap Danmaku Lane Scheduler (Uniform Speed Per Lane)
+    // =========================================================================
+    const DANMAKU_FONT = '700 24px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const DANMAKU_TOP = 134;
+    const DANMAKU_ROW_H = 62;
+    const DANMAKU_LANE_SPEEDS = [134, 150, 124, 158, 138, 146, 128, 154];
+
+    function getDanmakuRowCount() {
+      return Math.max(4, Math.floor((viewH - DANMAKU_TOP - 110) / DANMAKU_ROW_H));
+    }
+
+    function getDanmakuLaneSpeed(lane) {
+      return DANMAKU_LANE_SPEEDS[lane % DANMAKU_LANE_SPEEDS.length];
+    }
+
+    function measureDanmakuWidth(text) {
+      ctx.save();
+      ctx.font = DANMAKU_FONT;
+      const w = Math.ceil(ctx.measureText(text).width);
+      ctx.restore();
+      return w;
+    }
+
+    /**
+     * Place a danmaku bullet in the freest lane strictly behind that lane's rightmost bullet.
+     * Same-lane bullets share identical speed -> mathematically ZERO overtaking & ZERO overlap!
+     */
+    function placeDanmakuSafely(bullet, startBaseX = null) {
+      const rowCount = getDanmakuRowCount();
+      const laneMaxRight = new Array(rowCount).fill(-Infinity);
+
+      for (const other of stage.danmaku) {
+        if (other === bullet || other.lane === undefined) continue;
+        if (other.lane >= 0 && other.lane < rowCount) {
+          const rightEdge = other.x + (other.tw || 200);
+          if (rightEdge > laneMaxRight[other.lane]) {
+            laneMaxRight[other.lane] = rightEdge;
+          }
+        }
+      }
+
+      // Pick the lane whose rightmost tail is furthest left (rotate start index for balanced spread)
+      const startLane = (stage.danmakuLaneCursor++) % rowCount;
+      let bestLane = startLane;
+      let bestRight = Infinity;
+      for (let i = 0; i < rowCount; i++) {
+        const r = (startLane + i) % rowCount;
+        if (laneMaxRight[r] < bestRight) {
+          bestRight = laneMaxRight[r];
+          bestLane = r;
+        }
+      }
+
+      const gap = 95 + Math.random() * 75;
+      const minX = startBaseX !== null ? startBaseX : (viewW + 40);
+      bullet.lane = bestLane;
+      bullet.y = DANMAKU_TOP + bestLane * DANMAKU_ROW_H;
+      bullet.speed = getDanmakuLaneSpeed(bestLane);
+      bullet.x = bestRight === -Infinity
+        ? minX + (startBaseX !== null ? Math.random() * 220 : 0)
+        : Math.max(minX, bestRight + gap);
+    }
+
+    function relayoutDanmakuLanes(spreadAcrossViewport = true) {
+      if (!stage.danmaku || stage.danmaku.length === 0) return;
+      // Clear current lane assignments and re-pack cleanly from scratch
+      stage.danmaku.forEach((d) => { d.lane = -1; });
+      const baseStart = spreadAcrossViewport ? Math.round(viewW * 0.18) : (viewW + 40);
+      stage.danmaku.forEach((d) => {
+        if (!d.tw) d.tw = measureDanmakuWidth(d.text);
+        placeDanmakuSafely(d, baseStart);
+      });
+    }
+
+    function addVisualMessage(msg, animateEntrance = true) {
+      // Avoid duplicates
+      if (stage.cards.some((c) => c.id === msg.id)) return;
+
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+      // Use monotonic cursor (NOT stage.cards.length!) so colors never freeze once cards hit the 34-card cap
+      const colorIdx = stage.colorCursor++;
+      const color = pal.words[colorIdx % pal.words.length];
+      const bgFill = hexToCardFill(color, 0.24);
+      const text = msg.text.length > 34 ? msg.text.slice(0, 33) + "…" : msg.text;
+
+      ctx.save();
+      ctx.font = '700 18px "Microsoft YaHei", "PingFang SC", sans-serif';
+      const tw = ctx.measureText(text).width;
+      ctx.restore();
+
+      const w = Math.min(viewW * 0.36, Math.max(150, tw + 36));
+      const h = 44;
+
+      // Safe spawn zone avoiding top header, bottom dock, and bottom-left QR card
+      const leftSafe = 250;
+      const rightSafe = Math.max(leftSafe + 100, viewW - w - 30);
+      const topSafe = 128;
+      const botSafe = Math.max(topSafe + 80, viewH - 125 - h);
+
+      const targetX = leftSafe + Math.random() * (rightSafe - leftSafe);
+      const targetY = topSafe + Math.random() * (botSafe - topSafe);
+
+      const card = {
+        id: msg.id,
+        fullText: msg.text,
+        text,
+        nick: msg.nick || "",
+        w, h,
+        x: animateEntrance ? 130 : targetX,
+        y: animateEntrance ? viewH - 180 : targetY,
+        vx: (Math.random() - 0.5) * 28,
+        vy: (Math.random() - 0.5) * 18,
+        tx: targetX,
+        ty: targetY,
+        scale: animateEntrance ? 0.15 : 1,
+        alpha: animateEntrance ? 0 : 1,
+        bornMs: performance.now(),
+        entering: animateEntrance,
+        colorIdx,
+        color,
+        bgFill,
+        phase: Math.random() * Math.PI * 2
+      };
+
+      stage.cards.push(card);
+      // Keep max ~34 active cards on screen for clean readability (all messages still stay in stage.messages for word cloud!)
+      if (stage.cards.length > 34) {
+        stage.cards.shift();
+      }
+
+      // Push into zero-overlap danmaku stream
+      const dmText = msg.text.length > 42 ? msg.text.slice(0, 41) + "…" : msg.text;
+      const dm = {
+        id: msg.id,
+        text: dmText,
+        tw: measureDanmakuWidth(dmText),
+        lane: -1,
+        x: viewW + 40,
+        y: DANMAKU_TOP,
+        speed: 134,
+        colorIdx,
+        color
+      };
+      placeDanmakuSafely(dm, animateEntrance ? (viewW + 40) : Math.round(viewW * 0.2));
+      stage.danmaku.push(dm);
+      if (stage.danmaku.length > 48) stage.danmaku.shift();
+
+      if (animateEntrance) {
+        spawnBurst(targetX + w / 2, targetY + h / 2, 20);
+        showSpotlight(msg.text);
+      }
+    }
+
+    function restoreCardsFromCloud() {
+      stage.transition = { state: "none", startMs: 0, convergeMs: 880, bloomMs: 920 };
+      stage.particles = [];
+      if (stage.cards.length === 0 && stage.messages.length > 0) {
+        rebuildCardsFromMessages();
+        return;
+      }
+      const leftSafe = 250;
+      const topSafe = 128;
+      stage.cards.forEach((c) => {
+        const rightSafe = Math.max(leftSafe + 100, viewW - c.w - 30);
+        const botSafe = Math.max(topSafe + 80, viewH - 125 - c.h);
+        c.tx = leftSafe + Math.random() * (rightSafe - leftSafe);
+        c.ty = topSafe + Math.random() * (botSafe - topSafe);
+        c.x = viewW / 2 - c.w / 2;
+        c.y = viewH / 2 - c.h / 2;
+        c.scale = 0.25;
+        c.alpha = 0.15;
+        c.entering = true;
+      });
+    }
+
+    function recolorExistingEntities() {
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+      stage.cards.forEach((c, idx) => {
+        const ci = c.colorIdx ?? idx;
+        c.color = pal.words[ci % pal.words.length];
+        c.bgFill = hexToCardFill(c.color, 0.24);
+      });
+      stage.danmaku.forEach((d, idx) => {
+        const ci = d.colorIdx ?? idx;
+        d.color = pal.words[ci % pal.words.length];
+      });
+    }
+
+    function rebuildCardsFromMessages() {
+      stage.cards = [];
+      stage.danmaku = [];
+      const recent = stage.messages.slice(-34);
+      recent.forEach((m) => addVisualMessage(m, false));
+    }
+
+    // =========================================================================
+    // 4. Zero-Overlap Archimedean Spiral Word Cloud Layout Engine
+    // =========================================================================
+    function computeWordCloudLayout(keywords, targetW, targetH, paddingTop, paddingBottom, paletteKey) {
+      if (!keywords || keywords.length === 0) return [];
+
+      const pal = PALETTES[paletteKey] || PALETTES.cyber;
+      const topList = keywords.slice(0, 72);
+      const maxCount = topList[0].count || 1;
+      const minCount = topList[topList.length - 1].count || 1;
+
+      const cx = targetW / 2;
+      const cy = paddingTop + (targetH - paddingTop - paddingBottom) / 2;
+      const maxRx = targetW * 0.44;
+      const maxRy = (targetH - paddingTop - paddingBottom) * 0.46;
+
+      // Dynamic font size scaling relative to canvas dimensions
+      const scaleFactor = Math.min(targetW / 1440, targetH / 860);
+      const maxFont = Math.round(Math.max(54, Math.min(116, 98 * scaleFactor)));
+      const minFont = Math.round(Math.max(18, Math.min(30, 22 * scaleFactor)));
+
+      const off = document.createElement("canvas");
+      const mctx = off.getContext("2d");
+
+      const placed = [];
+      const padX = Math.max(8, Math.round(11 * scaleFactor));
+      const padY = Math.max(5, Math.round(7 * scaleFactor));
+
+      function overlaps(rx, ry, rw, rh) {
+        for (let i = 0; i < placed.length; i++) {
+          const p = placed[i];
+          if (rx < p.rx + p.rw && rx + rw > p.rx && ry < p.ry + p.rh && ry + rh > p.ry) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      topList.forEach((kw, idx) => {
+        // Weight curve: smooth power curve makes top keywords heroically dominant
+        let norm = maxCount === minCount ? (1 - idx / Math.max(1, topList.length)) : (kw.count - minCount) / (maxCount - minCount);
+        norm = Math.pow(Math.max(0, norm), 0.72);
+        let fontSize = Math.round(minFont + norm * (maxFont - minFont));
+        if (idx === 0) fontSize = Math.round(maxFont * 1.08);
+        else if (idx <= 2) fontSize = Math.max(fontSize, Math.round(maxFont * 0.82));
+
+        let placedBox = null;
+
+        // Try placing, shrinking slightly if crowded
+        for (let shrink = 0; shrink < 3 && !placedBox; shrink++) {
+          const fs = Math.max(16, Math.round(fontSize * Math.pow(0.84, shrink)));
+          mctx.font = `900 ${fs}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+          const metrics = mctx.measureText(kw.word);
+          const tw = Math.ceil(metrics.width);
+          const th = Math.ceil(fs * 1.06);
+          const rw = tw + padX * 2;
+          const rh = th + padY * 2;
+
+          // Archimedean elliptical spiral search
+          const maxSteps = 900;
+          const angleStep = 0.24;
+          const aspectX = maxRx / Math.max(1, maxRy);
+
+          for (let step = 0; step < maxSteps; step++) {
+            const angle = step * angleStep + idx * 0.7;
+            const radius = step * 1.55 * scaleFactor;
+            const x = cx + Math.cos(angle) * radius * aspectX;
+            const y = cy + Math.sin(angle) * radius;
+            const rx = x - rw / 2;
+            const ry = y - rh / 2;
+
+            if (rx < 28 || rx + rw > targetW - 28 || ry < paddingTop || ry + rh > targetH - paddingBottom) {
+              continue;
+            }
+            if (!overlaps(rx, ry, rw, rh)) {
+              placedBox = {
+                word: kw.word,
+                count: kw.count,
+                messageIds: kw.messageIds || [],
+                rank: idx + 1,
+                fontSize: fs,
+                x, y,
+                tw, th,
+                rx, ry, rw, rh,
+                color: pal.words[idx % pal.words.length],
+                phase: Math.random() * Math.PI * 2,
+                bloomDelay: Math.min(0.45, idx * 0.012)
+              };
+              break;
+            }
+          }
+        }
+
+        if (placedBox) placed.push(placedBox);
+      });
+
+      return placed;
+    }
+
+    function layoutWordCloud() {
+      stage.placedWords = computeWordCloudLayout(
+        stage.keywords,
+        viewW,
+        viewH,
+        110,
+        136,
+        stage.config.palette
+      );
+      renderTopRibbon();
+    }
+
+    // =========================================================================
+    // 5. Phase Transition: Particle Convergence -> Word Cloud Bloom
+    // =========================================================================
+    function triggerConvergenceToWordCloud() {
+      layoutWordCloud();
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+
+      // Spawn swirling convergence particles from current cards & random perimeter
+      stage.particles = [];
+      const sources = stage.cards.length > 0
+        ? stage.cards.map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2, color: c.color }))
+        : Array.from({ length: 40 }, (_, i) => ({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            color: pal.particle[i % pal.particle.length]
+          }));
+
+      sources.forEach((src) => {
+        for (let i = 0; i < 6; i++) {
+          stage.particles.push({
+            sx: src.x + (Math.random() - 0.5) * 60,
+            sy: src.y + (Math.random() - 0.5) * 24,
+            x: src.x,
+            y: src.y,
+            tx: cx + (Math.random() - 0.5) * 30,
+            ty: cy + (Math.random() - 0.5) * 30,
+            r: Math.random() * 3.5 + 1.5,
+            color: src.color || pal.particle[i % pal.particle.length],
+            swirl: (Math.random() - 0.5) * 2.4,
+            mode: "converge"
+          });
+        }
+      });
+
+      stage.transition = {
+        state: "converging",
+        startMs: performance.now(),
+        convergeMs: 880,
+        bloomMs: 920
+      };
+    }
+
+    // =========================================================================
+    // 6. Main 60fps Canvas Render Loop
+    // =========================================================================
+    function drawRoundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawBackground(now, pal) {
+      const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.25, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
+      grad.addColorStop(0, pal.bgStops[0]);
+      grad.addColorStop(0.55, pal.bgStops[1]);
+      grad.addColorStop(1, pal.bgStops[2]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Subtle animated aurora blobs
+      const t = now * 0.00035;
+      const drawOrb = (ox, oy, rad, color) => {
+        const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad);
+        g.addColorStop(0, color);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(ox - rad, oy - rad, rad * 2, rad * 2);
+      };
+      drawOrb(viewW * (0.28 + Math.sin(t) * 0.08), viewH * (0.35 + Math.cos(t * 1.1) * 0.06), viewW * 0.34, "rgba(56, 189, 248, 0.09)");
+      drawOrb(viewW * (0.74 + Math.cos(t * 0.9) * 0.08), viewH * (0.62 + Math.sin(t * 0.8) * 0.07), viewW * 0.36, "rgba(139, 92, 246, 0.09)");
+
+      // Subtle tech grid lines near bottom
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
+      ctx.lineWidth = 1;
+      const step = 64;
+      for (let x = 0; x < viewW; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, viewH); ctx.stroke();
+      }
+      for (let y = 0; y < viewH; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Twinkling stars
+      const dt = 0.016;
+      for (const s of stage.stars) {
+        s.x = (s.x + s.vx * dt + viewW) % viewW;
+        s.y = (s.y + s.vy * dt + viewH) % viewH;
+        const tw = 0.55 + 0.45 * Math.sin(now * 0.002 + s.phase);
+        ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * tw).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawConstellationCards(now, dt, pal, convergeProgress = 0) {
+      const cards = stage.cards;
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      const leftBound = 245;
+      const rightBound = viewW - 24;
+      const topBound = 118;
+      const botBound = viewH - 110;
+
+      // Update card physics
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        if (convergeProgress > 0) {
+          c.x += (cx - c.w / 2 - c.x) * 0.14;
+          c.y += (cy - c.h / 2 - c.y) * 0.14;
+          c.scale = Math.max(0.05, 1 - convergeProgress * 0.95);
+          c.alpha = Math.max(0, 1 - convergeProgress * 1.15);
+          continue;
+        }
+
+        if (c.entering) {
+          c.x += (c.tx - c.x) * 0.11;
+          c.y += (c.ty - c.y) * 0.11;
+          c.scale += (1 - c.scale) * 0.14;
+          c.alpha = Math.min(1, c.alpha + dt * 3.2);
+          if (Math.hypot(c.tx - c.x, c.ty - c.y) < 4) {
+            c.entering = false;
+            c.scale = 1;
+            c.alpha = 1;
+          }
+        } else {
+          // Safety recovery so cards can never stay faded/shrunk after returning from wordcloud
+          if (c.alpha < 1) c.alpha = Math.min(1, c.alpha + dt * 3.5);
+          if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 3.5);
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          // Soft wall bounce
+          if (c.x < leftBound) { c.x = leftBound; c.vx = Math.abs(c.vx); }
+          if (c.x + c.w > rightBound) { c.x = rightBound - c.w; c.vx = -Math.abs(c.vx); }
+          if (c.y < topBound) { c.y = topBound; c.vy = Math.abs(c.vy); }
+          if (c.y + c.h > botBound) { c.y = botBound - c.h; c.vy = -Math.abs(c.vy); }
+        }
+      }
+
+      // Soft mutual separation so cards rarely stack tightly
+      if (convergeProgress === 0) {
+        for (let i = 0; i < cards.length; i++) {
+          for (let j = i + 1; j < cards.length; j++) {
+            const a = cards[i], b = cards[j];
+            const ox = (a.w + b.w) / 2 + 14 - Math.abs((a.x + a.w / 2) - (b.x + b.w / 2));
+            const oy = (a.h + b.h) / 2 + 12 - Math.abs((a.y + a.h / 2) - (b.y + b.h / 2));
+            if (ox > 0 && oy > 0) {
+              const pushX = (a.x < b.x ? -1 : 1) * Math.min(ox, 8) * dt * 3.5;
+              const pushY = (a.y < b.y ? -1 : 1) * Math.min(oy, 8) * dt * 3.5;
+              a.x += pushX; b.x -= pushX;
+              a.y += pushY; b.y -= pushY;
+            }
+          }
+        }
+      }
+
+      // Draw faint constellation links between nearby cards
+      ctx.save();
+      ctx.lineWidth = 1;
+      for (let i = 0; i < cards.length; i++) {
+        for (let j = i + 1; j < cards.length; j++) {
+          const a = cards[i], b = cards[j];
+          const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+          const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+          const dist = Math.hypot(ax - bx, ay - by);
+          if (dist < 280) {
+            const op = (1 - dist / 280) * 0.22 * Math.min(a.alpha, b.alpha);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${op.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // Render glass cards
+      ctx.save();
+      ctx.font = '700 18px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+
+      for (const c of cards) {
+        if (c.alpha <= 0.01) continue;
+        const bob = Math.sin(now * 0.0018 + c.phase) * 3;
+        const px = c.x + c.w / 2;
+        const py = c.y + c.h / 2 + bob;
+
+        ctx.save();
+        ctx.globalAlpha = c.alpha;
+        ctx.translate(px, py);
+        ctx.scale(c.scale, c.scale);
+
+        // Card backdrop (tinted per-card neon glass)
+        drawRoundRect(ctx, -c.w / 2, -c.h / 2, c.w, c.h, 22);
+        ctx.fillStyle = c.bgFill || "rgba(11, 20, 44, 0.82)";
+        ctx.shadowColor = c.color || pal.cardGlow;
+        ctx.shadowBlur = 16;
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = c.color;
+        ctx.stroke();
+
+        // Glowing leading dot
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(-c.w / 2 + 16, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sentence text
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(c.text, -c.w / 2 + 28, 1);
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawDanmakuStream(dt) {
+      ctx.save();
+      ctx.font = DANMAKU_FONT;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.lineJoin = "round";
+
+      for (const d of stage.danmaku) {
+        d.x -= d.speed * dt;
+        const tw = d.tw || measureDanmakuWidth(d.text);
+        if (d.x + tw < -60) {
+          // Re-queue safely behind the freest lane's rightmost bullet (ZERO overlap on loop!)
+          placeDanmakuSafely(d, viewW + 40);
+        }
+        // Skip drawing far off-screen queued bullets for peak performance
+        if (d.x > viewW + 40 || d.x + tw < -40) continue;
+
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = "rgba(2, 6, 20, 0.9)";
+        ctx.strokeText(d.text, d.x, d.y);
+        ctx.fillStyle = d.color;
+        ctx.fillText(d.text, d.x, d.y);
+      }
+      ctx.restore();
+    }
+
+    function drawWordCloud(now, bloomProgress = 1) {
+      const words = stage.placedWords;
+      if (!words || words.length === 0) return;
+
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (const w of words) {
+        const localP = bloomProgress >= 1
+          ? 1
+          : Math.max(0, Math.min(1, (bloomProgress - w.bloomDelay) / (1 - w.bloomDelay)));
+        if (localP <= 0) continue;
+
+        // Elastic ease-out
+        const ease = localP >= 1 ? 1 : 1 - Math.pow(1 - localP, 3);
+        const curX = cx + (w.x - cx) * ease;
+        const curY = cy + (w.y - cy) * ease + (localP >= 1 ? Math.sin(now * 0.0016 + w.phase) * 2.5 : 0);
+        const isHover = stage.hoveredWord && stage.hoveredWord.word === w.word;
+        const scale = (0.2 + 0.8 * ease) * (isHover ? 1.12 : 1);
+
+        ctx.save();
+        ctx.translate(curX, curY);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = ease;
+
+        ctx.font = `900 ${w.fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+
+        // Glow for top 6 words or hovered word
+        if (w.rank <= 6 || isHover) {
+          ctx.shadowColor = isHover ? "#ffffff" : w.color;
+          ctx.shadowBlur = isHover ? 28 : (w.rank <= 3 ? 22 : 12);
+        }
+
+        // Crisp dark outline for high projector contrast
+        ctx.lineWidth = Math.max(3, w.fontSize * 0.075);
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(3, 7, 18, 0.85)";
+        ctx.strokeText(w.word, 0, 0);
+
+        ctx.fillStyle = w.color;
+        ctx.fillText(w.word, 0, 0);
+
+        // Hover ring highlight
+        if (isHover) {
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+          ctx.lineWidth = 2;
+          drawRoundRect(ctx, -w.tw / 2 - 10, -w.th / 2 - 6, w.tw + 20, w.th + 12, 10);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawParticles(dt, convergeProgress) {
+      const next = [];
+      for (const p of stage.particles) {
+        if (p.mode === "converge") {
+          const t = Math.min(1, convergeProgress);
+          const ease = t * t * (3 - 2 * t);
+          const angle = p.swirl * (1 - ease);
+          const dx = p.sx - p.tx;
+          const dy = p.sy - p.ty;
+          const rx = dx * Math.cos(angle) - dy * Math.sin(angle);
+          const ry = dx * Math.sin(angle) + dy * Math.cos(angle);
+          p.x = p.tx + rx * (1 - ease);
+          p.y = p.ty + ry * (1 - ease);
+
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * (0.6 + 0.8 * (1 - ease)), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          next.push(p);
+        } else {
+          p.life += dt;
+          if (p.life >= p.maxLife) continue;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          const a = 1 - p.life / p.maxLife;
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          next.push(p);
+        }
+      }
+      stage.particles = next;
+    }
+
+    let lastLoopMs = performance.now();
+    function renderLoop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastLoopMs) / 1000));
+      lastLoopMs = now;
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+
+      drawBackground(now, pal);
+
+      if (stage.transition.state === "converging") {
+        const p = Math.min(1, (now - stage.transition.startMs) / stage.transition.convergeMs);
+        drawConstellationCards(now, dt, pal, p);
+        drawParticles(dt, p);
+
+        // Glowing central energy core
+        const coreR = 14 + p * 85;
+        const cg = ctx.createRadialGradient(viewW / 2, viewH / 2, 0, viewW / 2, viewH / 2, coreR);
+        cg.addColorStop(0, `rgba(255, 255, 255, ${(0.25 + p * 0.75).toFixed(2)})`);
+        cg.addColorStop(0.4, `rgba(56, 189, 248, ${(p * 0.7).toFixed(2)})`);
+        cg.addColorStop(1, "transparent");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(viewW / 2, viewH / 2, coreR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p >= 1) {
+          stage.transition.state = "blooming";
+          stage.transition.startMs = now;
+          stage.particles = [];
+          spawnBurst(viewW / 2, viewH / 2, 95);
+        }
+      } else if (stage.transition.state === "blooming") {
+        const p = Math.min(1, (now - stage.transition.startMs) / stage.transition.bloomMs);
+        drawWordCloud(now, p);
+        drawParticles(dt, 0);
+        if (p >= 1) stage.transition.state = "none";
+      } else if (stage.config.phase === "wordcloud") {
+        drawWordCloud(now, 1);
+        drawParticles(dt, 0);
+      } else {
+        // Collecting phase
+        if (stage.config.visualMode === "danmaku") {
+          drawDanmakuStream(dt);
+        } else if (stage.config.visualMode === "livecloud") {
+          drawWordCloud(now, 1);
+        } else {
+          drawConstellationCards(now, dt, pal, 0);
+        }
+        drawParticles(dt, 0);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 7. 4K High-Resolution Word Cloud PNG Exporter
+    // =========================================================================
+    function export4KWordCloudPng() {
+      if (!stage.keywords || stage.keywords.length === 0) {
+        showToast("还没有关键词可导出，先收集几条现场心声吧！");
+        return;
+      }
+      const W = 3840;
+      const H = 2160;
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext("2d");
+      const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+
+      // Deep gradient backdrop
+      const grad = octx.createRadialGradient(W * 0.5, H * 0.25, 60, W * 0.5, H * 0.5, W * 0.8);
+      grad.addColorStop(0, pal.bgStops[0]);
+      grad.addColorStop(0.55, pal.bgStops[1]);
+      grad.addColorStop(1, pal.bgStops[2]);
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, W, H);
+
+      // Subtle glow
+      const glow = octx.createRadialGradient(W * 0.5, H * 0.52, 0, W * 0.5, H * 0.52, W * 0.36);
+      glow.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+      glow.addColorStop(1, "transparent");
+      octx.fillStyle = glow;
+      octx.fillRect(0, 0, W, H);
+
+      // Header title
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.font = '900 84px "Microsoft YaHei", "PingFang SC", sans-serif';
+      octx.fillStyle = "#ffffff";
+      octx.fillText(stage.config.title, W / 2, 130);
+
+      octx.font = '600 38px "Microsoft YaHei", "PingFang SC", sans-serif';
+      octx.fillStyle = "#94a3b8";
+      octx.fillText(`现场互动关键词词云 · 共汇集 ${stage.stats.approvedCount} 条同学心声 · 提炼 ${stage.keywords.length} 个核心热词`, W / 2, 220);
+
+      // Compute fresh 4K non-overlapping layout
+      const layout4k = computeWordCloudLayout(stage.keywords, W, H, 310, 210, stage.config.palette);
+      layout4k.forEach((w) => {
+        octx.save();
+        octx.translate(w.x, w.y);
+        octx.font = `900 ${w.fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+        if (w.rank <= 6) {
+          octx.shadowColor = w.color;
+          octx.shadowBlur = w.rank <= 3 ? 44 : 24;
+        }
+        octx.lineWidth = Math.max(6, w.fontSize * 0.075);
+        octx.lineJoin = "round";
+        octx.strokeStyle = "rgba(3, 7, 18, 0.85)";
+        octx.strokeText(w.word, 0, 0);
+        octx.fillStyle = w.color;
+        octx.fillText(w.word, 0, 0);
+        octx.restore();
+      });
+
+      // Top 5 summary footer
+      const top5 = stage.keywords.slice(0, 5).map((k, i) => `TOP${i + 1} ${k.word}(${k.count})`).join("   ·   ");
+      octx.font = '700 34px "Microsoft YaHei", "PingFang SC", sans-serif';
+      octx.fillStyle = "#bae6fd";
+      octx.fillText(top5, W / 2, H - 92);
+
+      const url = off.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      a.download = `互动关键词词云_4K_${stamp}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("已导出 4K 超清词云 PNG 图片！");
+    }
+
+    // =========================================================================
+    // 8. UI Sync, Drill-Down Modal & Discreet Podium Shortcuts
+    // =========================================================================
+    const elTitle = document.getElementById("elTitle");
+    const elSubtitle = document.getElementById("elSubtitle");
+    const elQrCard = document.getElementById("elQrCard");
+    const elQrImg = document.getElementById("elQrImg");
+    const elQrUrl = document.getElementById("elQrUrl");
+    const elQrWarn = document.getElementById("elQrWarn");
+    const elEmptyCenter = document.getElementById("elEmptyCenter");
+    const elTopRibbon = document.getElementById("elTopRibbon");
+    const elSpotlight = document.getElementById("elSpotlight");
+    const elSpotlightText = document.getElementById("elSpotlightText");
+    const elTooltip = document.getElementById("elTooltip");
+    const elModal = document.getElementById("elModal");
+    const elModalTitle = document.getElementById("elModalTitle");
+    const elModalBody = document.getElementById("elModalBody");
+    const btnFullscreen = document.getElementById("btnFullscreen");
+    const elToast = document.getElementById("elToast");
+
+    let spotlightTimer = null;
+    function showSpotlight(text) {
+      if (stage.config.phase !== "collecting") return;
+      elSpotlightText.textContent = text;
+      elSpotlight.classList.add("show");
+      clearTimeout(spotlightTimer);
+      spotlightTimer = setTimeout(() => elSpotlight.classList.remove("show"), 2600);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elToast.classList.remove("show"), 2800);
+    }
+
+    function renderTopRibbon() {
+      const top5 = stage.keywords.slice(0, 6);
+      if (stage.config.phase !== "wordcloud" || top5.length === 0) {
+        elTopRibbon.classList.remove("show");
+        return;
+      }
+      elTopRibbon.innerHTML = `<span style="font-size:12px; color:#94a3b8; font-weight:700;">🔥 热门关键词（点击看原句）：</span>`;
+      top5.forEach((kw, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "rank-chip";
+        chip.innerHTML = `<span class="rank-num">#${idx + 1}</span><span>${kw.word}</span><span style="color:#94a3b8; font-size:12px;">×${kw.count}</span>`;
+        chip.onclick = () => openWordModal(kw);
+        elTopRibbon.appendChild(chip);
+      });
+      elTopRibbon.classList.add("show");
+    }
+
+    function openWordModal(kw) {
+      const idSet = new Set(kw.messageIds || []);
+      const matched = stage.messages.filter((m) => idSet.has(m.id));
+      elModalTitle.textContent = `热词「${kw.word}」 · 共提及 ${kw.count} 次`;
+      elModalBody.innerHTML = "";
+      if (matched.length === 0) {
+        elModalBody.innerHTML = `<div style="color:#94a3b8;">暂无原句记录</div>`;
+      } else {
+        const escRe = new RegExp(kw.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        matched.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = "quote-item";
+          const safe = m.text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+          const highlighted = safe.replace(escRe, (match) => `<mark>${match}</mark>`);
+          const timeStr = new Date(m.createdAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          div.innerHTML = `<div>“${highlighted}”</div><div class="quote-meta">${m.nick ? m.nick + " · " : ""}${timeStr}</div>`;
+          elModalBody.appendChild(div);
+        });
+      }
+      elModal.classList.add("show");
+    }
+
+    document.getElementById("btnCloseModal").onclick = () => elModal.classList.remove("show");
+    elModal.onclick = (e) => { if (e.target === elModal) elModal.classList.remove("show"); };
+
+    let lastQrUrl = "";
+    function syncDomFromState() {
+      const c = stage.config;
+      elTitle.textContent = c.title;
+      elSubtitle.textContent = c.subtitle;
+
+      const isCloud = c.phase === "wordcloud";
+      elQrCard.classList.toggle("expanded", !!c.qrExpanded && !isCloud);
+      elQrCard.classList.toggle("hidden-cloud", isCloud);
+      elEmptyCenter.classList.toggle("hide", stage.messages.length > 0 || isCloud);
+
+      if (stage.qrTargetUrl && stage.qrTargetUrl !== lastQrUrl) {
+        lastQrUrl = stage.qrTargetUrl;
+        elQrImg.src = `/api/qr.svg?url=${encodeURIComponent(stage.qrTargetUrl)}&t=${Date.now()}`;
+        elQrUrl.textContent = stage.qrTargetUrl;
+      }
+
+      const cp = stage.cpolar || {};
+      const sk = stage.sakura || {};
+      const isStarting = (cp.enabled && cp.status === "starting") || (sk.enabled && sk.status === "starting");
+      if (isStarting) {
+        elQrWarn.style.display = "block";
+        elQrWarn.style.color = "#7dd3fc";
+        elQrWarn.textContent = "正在建立公网连接，请稍候…";
+      } else {
+        elQrWarn.style.display = "none";
+      }
+
+      renderTopRibbon();
+    }
+
+    // Hover & click detection on Word Cloud Canvas
+    function hitTestWord(mx, my) {
+      if (stage.config.phase !== "wordcloud" && stage.config.visualMode !== "livecloud") return null;
+      for (const w of stage.placedWords) {
+        if (mx >= w.rx && mx <= w.rx + w.rw && my >= w.ry && my <= w.ry + w.rh) {
+          return w;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      const hit = hitTestWord(e.clientX, e.clientY);
+      stage.hoveredWord = hit;
+      canvas.style.cursor = hit ? "pointer" : "default";
+      if (hit) {
+        elTooltip.style.display = "block";
+        elTooltip.style.left = Math.min(viewW - 220, e.clientX + 16) + "px";
+        elTooltip.style.top = Math.max(70, e.clientY - 38) + "px";
+        elTooltip.innerHTML = `<strong>${hit.word}</strong> · 提及 ${hit.count} 次（点击查看原句）`;
+      } else {
+        elTooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const hit = hitTestWord(e.clientX, e.clientY);
+      if (hit) openWordModal(hit);
+    });
+
+    // Helper API call (works on localhost podium PC)
+    async function postConfig(patch) {
+      await fetch("/api/admin/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch)
+      });
+    }
+
+    const toggleQr = () => postConfig({ qrExpanded: !stage.config.qrExpanded });
+    const togglePhase = () => {
+      const next = stage.config.phase === "wordcloud" ? "collecting" : "wordcloud";
+      postConfig({ phase: next, qrExpanded: false });
+    };
+    elQrCard.onclick = toggleQr;
+
+    btnFullscreen.onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    // Silent keyboard shortcuts for podium operator (invisible to audience)
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") {
+        elModal.classList.remove("show");
+        if (stage.config.qrExpanded) postConfig({ qrExpanded: false });
+      } else if (e.code === "Enter") {
+        e.preventDefault();
+        togglePhase();
+      } else if (e.key === "q" || e.key === "Q") {
+        toggleQr();
+      } else if (e.key === "f" || e.key === "F") {
+        btnFullscreen.click();
+      } else if (e.key === "s" || e.key === "S") {
+        export4KWordCloudPng();
+      }
+    });
+
+    // Show tiny fullscreen icon briefly on mouse move, then fade completely invisible
+    let fsIdleTimer = null;
+    function wakeFsBtn() {
+      btnFullscreen.classList.add("awake");
+      clearTimeout(fsIdleTimer);
+      fsIdleTimer = setTimeout(() => btnFullscreen.classList.remove("awake"), 2500);
+    }
+    window.addEventListener("mousemove", wakeFsBtn);
+
+    // =========================================================================
+    // 9. SSE Real-Time Connection (Auto-Reconnect)
+    // =========================================================================
+    function applySnapshot(snap, triggerPhaseFx = false) {
+      const prevPhase = stage.config.phase;
+      const prevPalette = stage.config.palette;
+      const prevVisualMode = stage.config.visualMode;
+      stage.config = snap.config;
+      stage.qrTargetUrl = snap.qrTargetUrl;
+      stage.cpolar = snap.cpolar || stage.cpolar;
+      stage.sakura = snap.sakura || stage.sakura;
+      stage.stats = snap.stats;
+      stage.keywords = snap.keywords || [];
+      stage.messages = snap.messages || [];
+
+      if (stage.cards.length === 0 && stage.messages.length > 0) {
+        rebuildCardsFromMessages();
+      } else {
+        // Remove any deleted/rejected messages from cards
+        const validIds = new Set(stage.messages.map((m) => m.id));
+        stage.cards = stage.cards.filter((c) => validIds.has(c.id));
+        stage.danmaku = stage.danmaku.filter((d) => validIds.has(d.id));
+        if (prevPalette !== stage.config.palette) {
+          recolorExistingEntities();
+        }
+      }
+
+      if (triggerPhaseFx && prevPhase !== "wordcloud" && snap.config.phase === "wordcloud") {
+        triggerConvergenceToWordCloud();
+      } else if (prevPhase === "wordcloud" && snap.config.phase === "collecting") {
+        // Restore faded/converged constellation cards smoothly outward!
+        restoreCardsFromCloud();
+        if (snap.config.visualMode === "danmaku") relayoutDanmakuLanes(true);
+        layoutWordCloud();
+      } else {
+        if (prevVisualMode !== snap.config.visualMode && snap.config.visualMode === "danmaku") {
+          relayoutDanmakuLanes(true);
+        }
+        layoutWordCloud();
+      }
+      syncDomFromState();
+    }
+
+    function connectSSE() {
+      const es = new EventSource("/api/events");
+      es.addEventListener("init", (e) => {
+        applySnapshot(JSON.parse(e.data), false);
+      });
+      es.addEventListener("state_updated", (e) => {
+        applySnapshot(JSON.parse(e.data), false);
+      });
+      es.addEventListener("phase_changed", (e) => {
+        applySnapshot(JSON.parse(e.data), true);
+      });
+      es.addEventListener("cleared", (e) => {
+        stage.cards = [];
+        stage.danmaku = [];
+        stage.particles = [];
+        stage.placedWords = [];
+        applySnapshot(JSON.parse(e.data), false);
+        showToast("已清空数据，准备正式开场！");
+      });
+      es.addEventListener("trigger_export_png", () => {
+        export4KWordCloudPng();
+      });
+      es.addEventListener("message_approved", (e) => {
+        const data = JSON.parse(e.data);
+        stage.messages.push(data.message);
+        stage.stats = data.stats;
+        stage.keywords = data.keywords || [];
+        addVisualMessage(data.message, true);
+        if (stage.config.visualMode === "livecloud" || stage.config.phase === "wordcloud") {
+          layoutWordCloud();
+        }
+        syncDomFromState();
+      });
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 2000);
+      };
+    }
+
+    // Boot
+    resizeCanvas();
+    connectSSE();
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
