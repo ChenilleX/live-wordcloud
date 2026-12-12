@@ -77,6 +77,7 @@
     .btn-yellow { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.45); color: #fde047; }
     .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+    .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.22); }
 
     .container {
       max-width: 1380px;
@@ -477,6 +478,14 @@
           </div>
         </div>
 
+        <div class="field" id="elConstellationStyleRow">
+          <label>星河词图空间形态（可实时平滑切换，无背景卡片纯彩字展示）</label>
+          <div class="row">
+            <button type="button" class="btn" data-cstyle="2d" style="flex:1; justify-content:center;">🌌 2D 平面星河</button>
+            <button type="button" class="btn" data-cstyle="3d" style="flex:1; justify-content:center;">🌐 3D 旋转球体</button>
+          </div>
+        </div>
+
         <button class="btn btn-primary" id="btnSaveTexts">保存并实时同步到大屏</button>
       </section>
 
@@ -803,6 +812,13 @@
         document.getElementById("chkAllowAfterCloud").checked = !!config.allowSubmissionWhenCloud;
       }
 
+      // Constellation 2D / 3D toggle state
+      const cStyle = config.constellationStyle === "2d" ? "2d" : "3d";
+      document.getElementById("elConstellationStyleRow").style.display = config.visualMode === "constellation" ? "flex" : "none";
+      document.querySelectorAll("[data-cstyle]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.cstyle === cStyle);
+      });
+
       // Stats
       document.getElementById("stApproved").textContent = stats.approvedCount;
       document.getElementById("stPending").textContent = stats.pendingCount;
@@ -1033,6 +1049,13 @@
     };
 
     document.getElementById("selVisualMode").onchange = (e) => apiPost("/api/admin/config", { visualMode: e.target.value });
+    document.querySelectorAll("[data-cstyle]").forEach((b) => {
+      b.onclick = async () => {
+        const next = b.dataset.cstyle;
+        await apiPost("/api/admin/config", { visualMode: "constellation", constellationStyle: next });
+        showToast(next === "3d" ? "已切换为 3D 旋转球体星河 🌐" : "已切换为 2D 平面星河 🌌");
+      };
+    });
     document.getElementById("selPalette").onchange = (e) => apiPost("/api/admin/config", { palette: e.target.value });
     document.getElementById("chkApproval").onchange = (e) => {
       apiPost("/api/admin/config", { requireApproval: e.target.checked });

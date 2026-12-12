@@ -67,6 +67,7 @@ function defaultState() {
       maxLength: 60,
       phase: "collecting",        // 'collecting' | 'wordcloud'
       visualMode: "constellation", // 'constellation' | 'danmaku' | 'livecloud'
+      constellationStyle: "3d",   // '2d' | '3d' (applies when visualMode === 'constellation')
       palette: "cyber",           // 'cyber' | 'gold' | 'aurora' | 'youth'
       qrExpanded: false,
       blockedWords: [],
@@ -772,6 +773,7 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.maxLength === "number") c.maxLength = Math.max(10, Math.min(120, Math.round(body.maxLength)));
       if (["collecting", "wordcloud"].includes(body.phase)) c.phase = body.phase;
       if (["constellation", "danmaku", "livecloud"].includes(body.visualMode)) c.visualMode = body.visualMode;
+      if (["2d", "3d"].includes(body.constellationStyle)) c.constellationStyle = body.constellationStyle;
       if (["cyber", "gold", "aurora", "youth"].includes(body.palette)) c.palette = body.palette;
       if (Array.isArray(body.blockedWords)) c.blockedWords = body.blockedWords.map((w) => String(w).trim()).filter(Boolean);
       if (Array.isArray(body.hiddenWords)) {

@@ -88,21 +88,21 @@
       position: fixed;
       top: 104px;
       left: 50%;
-      transform: translateX(-50%) translateY(-16px);
+      transform: translate3d(-50%, -16px, 0);
       z-index: 12;
-      background: linear-gradient(90deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.28), rgba(168, 85, 247, 0.22));
+      background: linear-gradient(90deg, rgba(12, 34, 68, 0.94), rgba(26, 28, 72, 0.94), rgba(44, 24, 74, 0.94));
       border: 1px solid rgba(56, 189, 248, 0.55);
-      backdrop-filter: blur(16px);
       border-radius: 999px;
       padding: 10px 26px;
       max-width: 72vw;
       font-size: clamp(16px, 1.4vw, 22px);
       font-weight: 700;
       color: #ffffff;
-      box-shadow: 0 0 32px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 26px rgba(56, 189, 248, 0.28);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -110,7 +110,7 @@
 
     .spotlight-banner.show {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translate3d(-50%, 0, 0);
     }
 
     .spotlight-tag {
@@ -124,50 +124,47 @@
       vertical-align: middle;
     }
 
-    /* QR Code Card (Corner or Center Expanded) */
+    /* QR Code Card (Pure GPU Transform Zoom — Zero Layout Reflow, Zero Backdrop Blur Stall) */
     .qr-card {
       position: fixed;
       left: 28px;
       bottom: 30px;
-      z-index: 15;
-      background: var(--glass-strong);
-      border: 1px solid var(--border-bright);
-      backdrop-filter: blur(18px);
-      border-radius: 18px;
-      padding: 14px;
-      width: 214px;
+      z-index: 25;
+      background: rgba(9, 15, 34, 0.95);
+      border: 2px solid var(--border-bright);
+      border-radius: 26px;
+      padding: 22px 24px;
+      width: min(390px, 84vw);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 189, 248, 0.18);
-      transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      gap: 12px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.72), 0 0 42px rgba(56, 189, 248, 0.26);
+      transform-origin: left bottom;
+      transform: translate3d(0, 0, 0) scale(0.55);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      will-change: transform, opacity;
+      contain: layout style paint;
       cursor: pointer;
     }
 
     .qr-card.expanded {
-      left: 50%;
-      bottom: 50%;
-      transform: translate(-50%, 50%);
-      width: min(410px, 84vw);
-      padding: 24px 26px;
-      border-width: 2px;
-      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(56, 189, 248, 0.35);
+      transform: translate3d(calc(50vw - 28px - 50%), calc(-50vh + 30px + 50%), 0) scale(1);
       z-index: 30;
     }
 
     .qr-card.hidden-cloud {
       opacity: 0;
       pointer-events: none;
-      transform: translateY(30px) scale(0.9);
+      transform: translate3d(0, 26px, 0) scale(0.45);
     }
 
     .qr-img-box {
       width: 100%;
       aspect-ratio: 1 / 1;
       background: #ffffff;
-      border-radius: 12px;
-      padding: 8px;
+      border-radius: 16px;
+      padding: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -182,37 +179,29 @@
     }
 
     .qr-title {
-      font-size: 15px;
+      font-size: 23px;
       font-weight: 800;
       color: #f8fafc;
       text-align: center;
       letter-spacing: 0.5px;
     }
 
-    .qr-card.expanded .qr-title {
-      font-size: 22px;
-    }
-
     .qr-url {
-      font-size: 11px;
+      font-size: 15px;
       color: #7dd3fc;
       font-family: monospace;
       word-break: break-all;
       text-align: center;
-      opacity: 0.9;
-    }
-
-    .qr-card.expanded .qr-url {
-      font-size: 14px;
+      opacity: 0.92;
     }
 
     .qr-warn {
-      font-size: 11px;
+      font-size: 14px;
       color: #fde047;
       background: rgba(234, 179, 8, 0.16);
       border: 1px solid rgba(234, 179, 8, 0.4);
-      padding: 4px 8px;
-      border-radius: 8px;
+      padding: 5px 10px;
+      border-radius: 10px;
       text-align: center;
       line-height: 1.35;
     }
@@ -571,6 +560,7 @@
         subtitle: "手机相机 / 微信扫码，发送一句话点亮互动星河",
         phase: "collecting",
         visualMode: "constellation",
+        constellationStyle: "3d",
         palette: "cyber",
         qrExpanded: false
       },
@@ -583,26 +573,109 @@
 
       // Visual entities
       stars: [],
-      cards: [],       // floating constellation sentence cards
+      cards: [],       // floating / 3D-sphere constellation sentences (cardless colored text)
       danmaku: [],     // scrolling danmaku bullets
       particles: [],   // neon burst & convergence particles
       placedWords: [], // computed non-overlapping word cloud positions
       hoveredWord: null,
-      colorCursor: 0,
+      colorBag: [],
       danmakuLaneCursor: 0,
+
+      // 3D Sphere physics & 2D<->3D morph state
+      sphere: {
+        rotY: 0,
+        rotX: 0.14,
+        velY: 0.26,
+        blend: 1,
+        initialized: false,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      },
 
       // Transition animation ('none' | 'converging' | 'blooming')
       transition: { state: "none", startMs: 0, convergeMs: 850, bloomMs: 850 }
     };
 
     // =========================================================================
-    // 2. Canvas Setup & Starfield
+    // 2. Canvas Setup, Cached Background & Starfield
     // =========================================================================
     const canvas = document.getElementById("stageCanvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     let viewW = window.innerWidth;
     let viewH = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Pre-rendered static background + lightweight aurora orb sprites (zero per-frame gradient allocations!)
+    const bgCacheCanvas = document.createElement("canvas");
+    const bgCacheCtx = bgCacheCanvas.getContext("2d", { alpha: false });
+    let bgCacheKey = "";
+
+    function makeOrbSprite(color) {
+      const sz = 256;
+      const c = document.createElement("canvas");
+      c.width = sz;
+      c.height = sz;
+      const gctx = c.getContext("2d");
+      const g = gctx.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "transparent");
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, sz, sz);
+      return c;
+    }
+    const orbCyan = makeOrbSprite("rgba(56, 189, 248, 0.09)");
+    const orbPurple = makeOrbSprite("rgba(139, 92, 246, 0.09)");
+
+    function rebuildBackgroundCache(palKey, pal) {
+      const key = `${palKey}|${viewW}x${viewH}|${dpr}`;
+      if (bgCacheKey === key) return;
+      bgCacheKey = key;
+      bgCacheCanvas.width = Math.max(1, Math.round(viewW * dpr));
+      bgCacheCanvas.height = Math.max(1, Math.round(viewH * dpr));
+      bgCacheCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const grad = bgCacheCtx.createRadialGradient(viewW * 0.5, viewH * 0.25, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
+      grad.addColorStop(0, pal.bgStops[0]);
+      grad.addColorStop(0.55, pal.bgStops[1]);
+      grad.addColorStop(1, pal.bgStops[2]);
+      bgCacheCtx.fillStyle = grad;
+      bgCacheCtx.fillRect(0, 0, viewW, viewH);
+
+      // Subtle tech grid baked once
+      bgCacheCtx.strokeStyle = "rgba(56, 189, 248, 0.05)";
+      bgCacheCtx.lineWidth = 1;
+      const step = 64;
+      bgCacheCtx.beginPath();
+      for (let x = 0; x < viewW; x += step) {
+        bgCacheCtx.moveTo(x, 0);
+        bgCacheCtx.lineTo(x, viewH);
+      }
+      for (let y = 0; y < viewH; y += step) {
+        bgCacheCtx.moveTo(0, y);
+        bgCacheCtx.lineTo(viewW, y);
+      }
+      bgCacheCtx.stroke();
+    }
+
+    let lastWordCloudSig = "";
+    function getWordCloudSig() {
+      const k = stage.keywords || [];
+      const head = k.length > 0 ? `${k[0].word}:${k[0].count}:${k[k.length - 1].word}` : "";
+      return `${k.length}|${head}|${stage.config.palette}|${viewW}x${viewH}`;
+    }
+
+    function ensureWordCloudLayout(force = false) {
+      if (!force && stage.config.phase !== "wordcloud" && stage.config.visualMode !== "livecloud") {
+        return;
+      }
+      const sig = getWordCloudSig();
+      if (!force && sig === lastWordCloudSig && stage.placedWords.length > 0) {
+        return;
+      }
+      lastWordCloudSig = sig;
+      layoutWordCloud();
+    }
 
     function resizeCanvas() {
       viewW = window.innerWidth;
@@ -611,8 +684,9 @@
       canvas.width = Math.round(viewW * dpr);
       canvas.height = Math.round(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bgCacheKey = "";
       initStars();
-      layoutWordCloud();
+      ensureWordCloudLayout(false);
       relayoutDanmakuLanes(false);
     }
 
@@ -652,13 +726,149 @@
       }
     }
 
-    function hexToCardFill(hex, tintAlpha = 0.22) {
+    function hexToRgba(hex, alpha = 1) {
       const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#38bdf8");
-      if (!m) return "rgba(11, 20, 44, 0.84)";
-      const r = Math.round(10 * (1 - tintAlpha) + parseInt(m[1], 16) * tintAlpha);
-      const g = Math.round(18 * (1 - tintAlpha) + parseInt(m[2], 16) * tintAlpha);
-      const b = Math.round(38 * (1 - tintAlpha) + parseInt(m[3], 16) * tintAlpha);
-      return `rgba(${r}, ${g}, ${b}, 0.84)`;
+      if (!m) return `rgba(56, 189, 248, ${alpha})`;
+      return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
+    }
+
+    // =========================================================================
+    // 3a. Cardless Typography Wrapper & 3D Fibonacci Sphere Geometry
+    // =========================================================================
+    const CONSTELLATION_FONT = '800 20px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const CONSTELLATION_LINE_H = 27;
+    const MAX_CONSTELLATION_CARDS = 42;
+    const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+    /**
+     * Pre-bake crisp dark-outlined glowing colored text into an offscreen Hi-DPI sprite ONCE.
+     * Eliminates expensive per-frame Canvas shadowBlur + strokeText + fillText during 60fps 3D rotation!
+     */
+    function buildCardSprite(lines, color) {
+      const pad = 22;
+      const scale = Math.min(2, Math.max(1.25, dpr * 1.2));
+      ctx.save();
+      ctx.font = CONSTELLATION_FONT;
+      let maxW = 0;
+      for (const ln of lines) {
+        const w = ctx.measureText(ln).width;
+        if (w > maxW) maxW = w;
+      }
+      ctx.restore();
+
+      const logicalW = Math.ceil(maxW) + pad * 2;
+      const logicalH = Math.ceil(lines.length * CONSTELLATION_LINE_H) + pad * 2;
+      const off = document.createElement("canvas");
+      off.width = Math.max(1, Math.round(logicalW * scale));
+      off.height = Math.max(1, Math.round(logicalH * scale));
+      const octx = off.getContext("2d");
+      octx.setTransform(scale, 0, 0, scale, 0, 0);
+      octx.font = CONSTELLATION_FONT;
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.lineJoin = "round";
+
+      const cx = logicalW / 2;
+      const startY = logicalH / 2 - ((lines.length - 1) * CONSTELLATION_LINE_H) / 2;
+
+      // Crisp dark outline (high contrast with zero background card)
+      octx.lineWidth = 4.2;
+      octx.strokeStyle = "rgba(3, 7, 20, 0.9)";
+      for (let i = 0; i < lines.length; i++) {
+        octx.strokeText(lines[i], cx, startY + i * CONSTELLATION_LINE_H);
+      }
+
+      // Luminous colored text fill + soft baked neon halo
+      octx.shadowColor = color;
+      octx.shadowBlur = 14;
+      octx.fillStyle = color;
+      for (let i = 0; i < lines.length; i++) {
+        octx.fillText(lines[i], cx, startY + i * CONSTELLATION_LINE_H);
+      }
+
+      return { canvas: off, logicalW, logicalH };
+    }
+
+    function wrapConstellationLines(rawText) {
+      const clean = String(rawText || "").trim();
+      const text = clean.length > 32 ? clean.slice(0, 31) + "…" : clean;
+      if (text.length <= 14) return [text];
+
+      const mid = Math.ceil(text.length / 2);
+      let splitAt = -1;
+      for (let offset = 0; offset <= 4; offset++) {
+        for (const sign of [0, 1, -1]) {
+          const idx = mid + sign * offset;
+          if (idx >= 5 && idx <= text.length - 4 && /[，。！？、；：,!\?\s]/.test(text[idx - 1])) {
+            splitAt = idx;
+            break;
+          }
+        }
+        if (splitAt !== -1) break;
+      }
+      if (splitAt === -1) splitAt = mid;
+      const l1 = text.slice(0, splitAt).trim();
+      const l2 = text.slice(splitAt).trim();
+      return l2 ? [l1, l2] : [l1];
+    }
+
+    function getSphereMetrics() {
+      const topSafe = 104;
+      const botSafe = 44;
+      const availH = Math.max(240, viewH - topSafe - botSafe);
+      const cx = viewW * 0.5;
+      const cy = topSafe + availH * 0.5;
+      const R = Math.max(120, Math.min(viewW * 0.34, availH * 0.43));
+      const focal = R * 2.85;
+      return { cx, cy, R, focal };
+    }
+
+    function projectSpherePoint(ux, uy, uz, m, rotY, rotX, radiusMult = 1) {
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x1 = ux * cosY + uz * sinY;
+      const z1 = -ux * sinY + uz * cosY;
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y2 = uy * cosX - z1 * sinX;
+      const z2 = uy * sinX + z1 * cosX;
+      const rad = m.R * radiusMult;
+      const rx = x1 * rad;
+      const ry = y2 * rad;
+      const rz = z2 * rad;
+      const persp = m.focal / Math.max(80, m.focal - rz);
+      return {
+        px: m.cx + rx * persp,
+        py: m.cy + ry * persp,
+        rz,
+        depth: Math.max(0, Math.min(1, (z2 + 1) * 0.5)),
+        persp
+      };
+    }
+
+    function assignSphereSlots() {
+      const cards = stage.cards;
+      const n = cards.length;
+      if (n === 0) return;
+      for (let i = 0; i < n; i++) {
+        const c = cards[i];
+        if (n === 1) {
+          c.stx = 0;
+          c.sty = 0;
+          c.stz = 1;
+        } else {
+          const y = (1 - (2 * (i + 0.5)) / n) * 0.94;
+          const r = Math.sqrt(Math.max(0, 1 - y * y));
+          const theta = GOLDEN_ANGLE * i;
+          c.stx = Math.cos(theta) * r;
+          c.sty = y;
+          c.stz = Math.sin(theta) * r;
+        }
+        if (c.sx === undefined) {
+          c.sx = c.stx;
+          c.sy = c.sty;
+          c.sz = c.stz;
+          c.sRadiusMult = 1;
+        }
+      }
     }
 
     // =========================================================================
@@ -736,38 +946,95 @@
       });
     }
 
+    /**
+     * Shuffled-bag + 3D Fibonacci-sphere neighbor-aware color picker.
+     * Prevents sequential `% 8` phyllotaxis resonance (8 is a Fibonacci number -> monochrome vertical columns!)
+     * while keeping all palette hues evenly balanced across the globe.
+     */
+    function pickBalancedColorIdx(paletteLen) {
+      if (!stage.colorBag || stage.colorBag.length === 0) {
+        const bag = Array.from({ length: paletteLen }, (_, i) => i);
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        stage.colorBag = bag;
+      }
+
+      const avoid = new Set();
+      const n = stage.cards.length;
+      for (const offset of [1, 3, 5, 8, 13]) {
+        if (n >= offset) {
+          avoid.add(stage.cards[n - offset].colorIdx % paletteLen);
+        }
+      }
+
+      const pickPos = stage.colorBag.findIndex((idx) => !avoid.has(idx));
+      if (pickPos !== -1) {
+        return stage.colorBag.splice(pickPos, 1)[0];
+      }
+
+      const fallback = [];
+      for (let i = 0; i < paletteLen; i++) {
+        if (!avoid.has(i)) fallback.push(i);
+      }
+      if (fallback.length > 0) {
+        const chosen = fallback[Math.floor(Math.random() * fallback.length)];
+        const inBag = stage.colorBag.indexOf(chosen);
+        if (inBag !== -1) stage.colorBag.splice(inBag, 1);
+        return chosen;
+      }
+
+      return stage.colorBag.pop();
+    }
+
     function addVisualMessage(msg, animateEntrance = true) {
       // Avoid duplicates
       if (stage.cards.some((c) => c.id === msg.id)) return;
 
       const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
-      // Use monotonic cursor (NOT stage.cards.length!) so colors never freeze once cards hit the 34-card cap
-      const colorIdx = stage.colorCursor++;
+      const colorIdx = pickBalancedColorIdx(pal.words.length);
       const color = pal.words[colorIdx % pal.words.length];
-      const bgFill = hexToCardFill(color, 0.24);
-      const text = msg.text.length > 34 ? msg.text.slice(0, 33) + "…" : msg.text;
+      const lines = wrapConstellationLines(msg.text);
+      const text = lines.join("");
 
       ctx.save();
-      ctx.font = '700 18px "Microsoft YaHei", "PingFang SC", sans-serif';
-      const tw = ctx.measureText(text).width;
+      ctx.font = CONSTELLATION_FONT;
+      let maxLineW = 0;
+      for (const ln of lines) {
+        const lw = ctx.measureText(ln).width;
+        if (lw > maxLineW) maxLineW = lw;
+      }
       ctx.restore();
 
-      const w = Math.min(viewW * 0.36, Math.max(150, tw + 36));
-      const h = 44;
+      const w = Math.min(viewW * 0.36, Math.max(96, Math.ceil(maxLineW) + 18));
+      const h = lines.length * CONSTELLATION_LINE_H + 8;
 
-      // Safe spawn zone avoiding top header, bottom dock, and bottom-left QR card
+      // Safe 2D spawn zone avoiding top header and bottom-left QR card
       const leftSafe = 250;
-      const rightSafe = Math.max(leftSafe + 100, viewW - w - 30);
+      const rightSafe = Math.max(leftSafe + 100, viewW - w - 32);
       const topSafe = 128;
-      const botSafe = Math.max(topSafe + 80, viewH - 125 - h);
+      const botSafe = Math.max(topSafe + 80, viewH - 96 - h);
 
       const targetX = leftSafe + Math.random() * (rightSafe - leftSafe);
       const targetY = topSafe + Math.random() * (botSafe - topSafe);
+
+      // Compute front-facing 3D spawn point on the spinning globe for newly arrived messages
+      let initSx, initSy, initSz, initSRadiusMult = 1;
+      if (animateEntrance) {
+        const cosX = Math.cos(stage.sphere.rotX), sinX = Math.sin(stage.sphere.rotX);
+        const cosY = Math.cos(stage.sphere.rotY), sinY = Math.sin(stage.sphere.rotY);
+        initSx = -sinY * cosX;
+        initSy = sinX;
+        initSz = cosY * cosX;
+        initSRadiusMult = 1.38;
+      }
 
       const card = {
         id: msg.id,
         fullText: msg.text,
         text,
+        lines,
         nick: msg.nick || "",
         w, h,
         x: animateEntrance ? 130 : targetX,
@@ -776,21 +1043,32 @@
         vy: (Math.random() - 0.5) * 18,
         tx: targetX,
         ty: targetY,
-        scale: animateEntrance ? 0.15 : 1,
+        renderX: targetX + w / 2,
+        renderY: targetY + h / 2,
+        convStartX: targetX + w / 2,
+        convStartY: targetY + h / 2,
+        sx: initSx,
+        sy: initSy,
+        sz: initSz,
+        stx: 0,
+        sty: 0,
+        stz: 1,
+        sRadiusMult: initSRadiusMult,
+        scale: animateEntrance ? 0.18 : 1,
         alpha: animateEntrance ? 0 : 1,
         bornMs: performance.now(),
         entering: animateEntrance,
         colorIdx,
         color,
-        bgFill,
+        sprite: buildCardSprite(lines, color),
         phase: Math.random() * Math.PI * 2
       };
 
       stage.cards.push(card);
-      // Keep max ~34 active cards on screen for clean readability (all messages still stay in stage.messages for word cloud!)
-      if (stage.cards.length > 34) {
+      if (stage.cards.length > MAX_CONSTELLATION_CARDS) {
         stage.cards.shift();
       }
+      assignSphereSlots();
 
       // Push into zero-overlap danmaku stream
       const dmText = msg.text.length > 42 ? msg.text.slice(0, 41) + "…" : msg.text;
@@ -810,7 +1088,11 @@
       if (stage.danmaku.length > 48) stage.danmaku.shift();
 
       if (animateEntrance) {
-        spawnBurst(targetX + w / 2, targetY + h / 2, 20);
+        const is3d = stage.config.visualMode === "constellation" && stage.config.constellationStyle !== "2d";
+        const burstPos = is3d
+          ? (() => { const m = getSphereMetrics(); return { x: m.cx, y: m.cy }; })()
+          : { x: targetX + w / 2, y: targetY + h / 2 };
+        spawnBurst(burstPos.x, burstPos.y, 20);
         showSpotlight(msg.text);
       }
     }
@@ -822,15 +1104,17 @@
         rebuildCardsFromMessages();
         return;
       }
+      assignSphereSlots();
       const leftSafe = 250;
       const topSafe = 128;
       stage.cards.forEach((c) => {
-        const rightSafe = Math.max(leftSafe + 100, viewW - c.w - 30);
-        const botSafe = Math.max(topSafe + 80, viewH - 125 - c.h);
+        const rightSafe = Math.max(leftSafe + 100, viewW - c.w - 32);
+        const botSafe = Math.max(topSafe + 80, viewH - 96 - c.h);
         c.tx = leftSafe + Math.random() * (rightSafe - leftSafe);
         c.ty = topSafe + Math.random() * (botSafe - topSafe);
         c.x = viewW / 2 - c.w / 2;
         c.y = viewH / 2 - c.h / 2;
+        c.sRadiusMult = 0.22;
         c.scale = 0.25;
         c.alpha = 0.15;
         c.entering = true;
@@ -839,10 +1123,11 @@
 
     function recolorExistingEntities() {
       const pal = PALETTES[stage.config.palette] || PALETTES.cyber;
+      bgCacheKey = "";
       stage.cards.forEach((c, idx) => {
         const ci = c.colorIdx ?? idx;
         c.color = pal.words[ci % pal.words.length];
-        c.bgFill = hexToCardFill(c.color, 0.24);
+        c.sprite = buildCardSprite(c.lines || [c.text], c.color);
       });
       stage.danmaku.forEach((d, idx) => {
         const ci = d.colorIdx ?? idx;
@@ -853,8 +1138,9 @@
     function rebuildCardsFromMessages() {
       stage.cards = [];
       stage.danmaku = [];
-      const recent = stage.messages.slice(-34);
+      const recent = stage.messages.slice(-MAX_CONSTELLATION_CARDS);
       recent.forEach((m) => addVisualMessage(m, false));
+      assignSphereSlots();
     }
 
     // =========================================================================
@@ -977,10 +1263,14 @@
       const cx = viewW / 2;
       const cy = viewH / 2;
 
-      // Spawn swirling convergence particles from current cards & random perimeter
+      // Spawn swirling convergence particles from exact current 2D or 3D rendered positions
       stage.particles = [];
+      stage.cards.forEach((c) => {
+        c.convStartX = c.renderX ?? (c.x + c.w / 2);
+        c.convStartY = c.renderY ?? (c.y + c.h / 2);
+      });
       const sources = stage.cards.length > 0
-        ? stage.cards.map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2, color: c.color }))
+        ? stage.cards.map((c) => ({ x: c.convStartX, y: c.convStartY, color: c.color }))
         : Array.from({ length: 40 }, (_, i) => ({
             x: Math.random() * viewW,
             y: Math.random() * viewH,
@@ -1030,48 +1320,32 @@
     }
 
     function drawBackground(now, pal) {
-      const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.25, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
-      grad.addColorStop(0, pal.bgStops[0]);
-      grad.addColorStop(0.55, pal.bgStops[1]);
-      grad.addColorStop(1, pal.bgStops[2]);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, viewW, viewH);
+      rebuildBackgroundCache(stage.config.palette || "cyber", pal);
+      ctx.drawImage(bgCacheCanvas, 0, 0, viewW, viewH);
 
-      // Subtle animated aurora blobs
+      // Lightweight pre-baked aurora orbs (pure GPU blit, zero gradient allocation)
       const t = now * 0.00035;
-      const drawOrb = (ox, oy, rad, color) => {
-        const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad);
-        g.addColorStop(0, color);
-        g.addColorStop(1, "transparent");
-        ctx.fillStyle = g;
-        ctx.fillRect(ox - rad, oy - rad, rad * 2, rad * 2);
-      };
-      drawOrb(viewW * (0.28 + Math.sin(t) * 0.08), viewH * (0.35 + Math.cos(t * 1.1) * 0.06), viewW * 0.34, "rgba(56, 189, 248, 0.09)");
-      drawOrb(viewW * (0.74 + Math.cos(t * 0.9) * 0.08), viewH * (0.62 + Math.sin(t * 0.8) * 0.07), viewW * 0.36, "rgba(139, 92, 246, 0.09)");
+      const r1 = viewW * 0.34;
+      const x1 = viewW * (0.28 + Math.sin(t) * 0.08);
+      const y1 = viewH * (0.35 + Math.cos(t * 1.1) * 0.06);
+      ctx.drawImage(orbCyan, x1 - r1, y1 - r1, r1 * 2, r1 * 2);
 
-      // Subtle tech grid lines near bottom
-      ctx.save();
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
-      ctx.lineWidth = 1;
-      const step = 64;
-      for (let x = 0; x < viewW; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, viewH); ctx.stroke();
-      }
-      for (let y = 0; y < viewH; y += step) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
-      }
-      ctx.restore();
+      const r2 = viewW * 0.36;
+      const x2 = viewW * (0.74 + Math.cos(t * 0.9) * 0.08);
+      const y2 = viewH * (0.62 + Math.sin(t * 0.8) * 0.07);
+      ctx.drawImage(orbPurple, x2 - r2, y2 - r2, r2 * 2, r2 * 2);
 
-      // Twinkling stars
+      // Fast twinkling stars using fillRect (10x faster than 130 arc paths/frame)
       const dt = 0.016;
-      for (const s of stage.stars) {
+      const stars = stage.stars;
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
         s.x = (s.x + s.vx * dt + viewW) % viewW;
         s.y = (s.y + s.vy * dt + viewH) % viewH;
         const tw = 0.55 + 0.45 * Math.sin(now * 0.002 + s.phase);
-        ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * tw).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
+        const sz = s.r * 1.85;
+        ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * tw).toFixed(2)})`;
+        ctx.fillRect(s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
       }
     }
 
@@ -1082,14 +1356,29 @@
       const leftBound = 245;
       const rightBound = viewW - 24;
       const topBound = 118;
-      const botBound = viewH - 110;
+      const botBound = viewH - 92;
 
-      // Update card physics
+      // Smoothly morph between 2D constellation (0) and 3D rotating sphere (1)
+      const sphere = stage.sphere;
+      const targetBlend = stage.config.constellationStyle === "2d" ? 0 : 1;
+      sphere.blend += (targetBlend - sphere.blend) * Math.min(1, dt * 5.2);
+      if (Math.abs(targetBlend - sphere.blend) < 0.004) sphere.blend = targetBlend;
+      const b = sphere.blend * sphere.blend * (3 - 2 * sphere.blend); // smoothstep
+
+      // Update 3D globe rotation
+      if (!sphere.dragging) {
+        sphere.rotY += sphere.velY * dt;
+        sphere.velY += (0.26 - sphere.velY) * Math.min(1, dt * 1.8);
+        const targetRotX = Math.sin(now * 0.00032) * 0.24;
+        sphere.rotX += (targetRotX - sphere.rotX) * Math.min(1, dt * 1.4);
+      }
+
+      const sm = getSphereMetrics();
+
+      // Update per-item 2D & 3D physics
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
         if (convergeProgress > 0) {
-          c.x += (cx - c.w / 2 - c.x) * 0.14;
-          c.y += (cy - c.h / 2 - c.y) * 0.14;
           c.scale = Math.max(0.05, 1 - convergeProgress * 0.95);
           c.alpha = Math.max(0, 1 - convergeProgress * 1.15);
           continue;
@@ -1100,103 +1389,142 @@
           c.y += (c.ty - c.y) * 0.11;
           c.scale += (1 - c.scale) * 0.14;
           c.alpha = Math.min(1, c.alpha + dt * 3.2);
-          if (Math.hypot(c.tx - c.x, c.ty - c.y) < 4) {
+          if (Math.hypot(c.tx - c.x, c.ty - c.y) < 4 && c.alpha > 0.96) {
             c.entering = false;
             c.scale = 1;
             c.alpha = 1;
           }
         } else {
-          // Safety recovery so cards can never stay faded/shrunk after returning from wordcloud
+          // Safety recovery so items can never stay faded/shrunk after returning from wordcloud
           if (c.alpha < 1) c.alpha = Math.min(1, c.alpha + dt * 3.5);
           if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 3.5);
-          c.x += c.vx * dt;
-          c.y += c.vy * dt;
-          // Soft wall bounce
-          if (c.x < leftBound) { c.x = leftBound; c.vx = Math.abs(c.vx); }
-          if (c.x + c.w > rightBound) { c.x = rightBound - c.w; c.vx = -Math.abs(c.vx); }
-          if (c.y < topBound) { c.y = topBound; c.vy = Math.abs(c.vy); }
-          if (c.y + c.h > botBound) { c.y = botBound - c.h; c.vy = -Math.abs(c.vy); }
+          if (b < 0.99) {
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            if (c.x < leftBound) { c.x = leftBound; c.vx = Math.abs(c.vx); }
+            if (c.x + c.w > rightBound) { c.x = rightBound - c.w; c.vx = -Math.abs(c.vx); }
+            if (c.y < topBound) { c.y = topBound; c.vy = Math.abs(c.vy); }
+            if (c.y + c.h > botBound) { c.y = botBound - c.h; c.vy = -Math.abs(c.vy); }
+          }
+        }
+
+        // Smooth nlerp along unit sphere toward Fibonacci slot
+        if (c.sx !== undefined && c.stx !== undefined) {
+          const slerpRate = Math.min(1, dt * 3.2);
+          c.sx += (c.stx - c.sx) * slerpRate;
+          c.sy += (c.sty - c.sy) * slerpRate;
+          c.sz += (c.stz - c.sz) * slerpRate;
+          const len = Math.hypot(c.sx, c.sy, c.sz) || 1;
+          c.sx /= len;
+          c.sy /= len;
+          c.sz /= len;
+          c.sRadiusMult = (c.sRadiusMult ?? 1) + (1 - (c.sRadiusMult ?? 1)) * Math.min(1, dt * 4.5);
         }
       }
 
-      // Soft mutual separation so cards rarely stack tightly
-      if (convergeProgress === 0) {
+      // Soft mutual separation in 2D mode so cardless text never stacks tightly
+      if (convergeProgress === 0 && b < 0.95) {
+        const sepWeight = 1 - b;
         for (let i = 0; i < cards.length; i++) {
           for (let j = i + 1; j < cards.length; j++) {
-            const a = cards[i], b = cards[j];
-            const ox = (a.w + b.w) / 2 + 14 - Math.abs((a.x + a.w / 2) - (b.x + b.w / 2));
-            const oy = (a.h + b.h) / 2 + 12 - Math.abs((a.y + a.h / 2) - (b.y + b.h / 2));
+            const a = cards[i], k = cards[j];
+            const ox = (a.w + k.w) / 2 + 16 - Math.abs((a.x + a.w / 2) - (k.x + k.w / 2));
+            const oy = (a.h + k.h) / 2 + 14 - Math.abs((a.y + a.h / 2) - (k.y + k.h / 2));
             if (ox > 0 && oy > 0) {
-              const pushX = (a.x < b.x ? -1 : 1) * Math.min(ox, 8) * dt * 3.5;
-              const pushY = (a.y < b.y ? -1 : 1) * Math.min(oy, 8) * dt * 3.5;
-              a.x += pushX; b.x -= pushX;
-              a.y += pushY; b.y -= pushY;
+              const pushX = (a.x < k.x ? -1 : 1) * Math.min(ox, 8) * dt * 3.5 * sepWeight;
+              const pushY = (a.y < k.y ? -1 : 1) * Math.min(oy, 8) * dt * 3.5 * sepWeight;
+              a.x += pushX; k.x -= pushX;
+              a.y += pushY; k.y -= pushY;
             }
           }
         }
       }
 
-      // Draw faint constellation links between nearby cards
-      ctx.save();
-      ctx.lineWidth = 1;
-      for (let i = 0; i < cards.length; i++) {
-        for (let j = i + 1; j < cards.length; j++) {
-          const a = cards[i], b = cards[j];
-          const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
-          const bx = b.x + b.w / 2, by = b.y + b.h / 2;
-          const dist = Math.hypot(ax - bx, ay - by);
-          if (dist < 280) {
-            const op = (1 - dist / 280) * 0.22 * Math.min(a.alpha, b.alpha);
-            ctx.strokeStyle = `rgba(56, 189, 248, ${op.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(ax, ay);
-            ctx.lineTo(bx, by);
-            ctx.stroke();
+      // Faint 2D constellation starlight links (smoothly fade out when morphing to 3D sphere)
+      if (b < 0.96 && convergeProgress < 0.95) {
+        const linkFade = (1 - b) * (1 - convergeProgress);
+        ctx.save();
+        ctx.lineWidth = 1;
+        for (let i = 0; i < cards.length; i++) {
+          for (let j = i + 1; j < cards.length; j++) {
+            const a = cards[i], k = cards[j];
+            const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+            const bx = k.x + k.w / 2, by = k.y + k.h / 2;
+            const dist = Math.hypot(ax - bx, ay - by);
+            if (dist < 260) {
+              const op = (1 - dist / 260) * 0.14 * Math.min(a.alpha, k.alpha) * linkFade;
+              ctx.strokeStyle = hexToRgba(pal.words[0], op.toFixed(3));
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+            }
           }
         }
-      }
-      ctx.restore();
-
-      // Render glass cards
-      ctx.save();
-      ctx.font = '700 18px "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.textBaseline = "middle";
-      ctx.textAlign = "left";
-
-      for (const c of cards) {
-        if (c.alpha <= 0.01) continue;
-        const bob = Math.sin(now * 0.0018 + c.phase) * 3;
-        const px = c.x + c.w / 2;
-        const py = c.y + c.h / 2 + bob;
-
-        ctx.save();
-        ctx.globalAlpha = c.alpha;
-        ctx.translate(px, py);
-        ctx.scale(c.scale, c.scale);
-
-        // Card backdrop (tinted per-card neon glass)
-        drawRoundRect(ctx, -c.w / 2, -c.h / 2, c.w, c.h, 22);
-        ctx.fillStyle = c.bgFill || "rgba(11, 20, 44, 0.82)";
-        ctx.shadowColor = c.color || pal.cardGlow;
-        ctx.shadowBlur = 16;
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = c.color;
-        ctx.stroke();
-
-        // Glowing leading dot
-        ctx.fillStyle = c.color;
-        ctx.beginPath();
-        ctx.arc(-c.w / 2 + 16, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Sentence text
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillText(c.text, -c.w / 2 + 28, 1);
-
         ctx.restore();
+      }
+
+      // Compute final blended 2D/3D draw items & sort back-to-front by Z depth
+      const drawList = [];
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        if (c.alpha <= 0.01) continue;
+
+        const proj = projectSpherePoint(
+          c.sx ?? c.stx ?? 0,
+          c.sy ?? c.sty ?? 0,
+          c.sz ?? c.stz ?? 1,
+          sm,
+          sphere.rotY,
+          sphere.rotX,
+          c.sRadiusMult ?? 1
+        );
+
+        let rx, ry, finalScale, finalAlpha;
+        if (convergeProgress > 0) {
+          const ease = convergeProgress * convergeProgress * (3 - 2 * convergeProgress);
+          rx = (c.convStartX ?? (c.x + c.w / 2)) + (cx - (c.convStartX ?? (c.x + c.w / 2))) * ease;
+          ry = (c.convStartY ?? (c.y + c.h / 2)) + (cy - (c.convStartY ?? (c.y + c.h / 2))) * ease;
+          finalScale = c.scale;
+          finalAlpha = c.alpha;
+        } else {
+          const bob = Math.sin(now * 0.0018 + c.phase) * 3 * (1 - b);
+          const x2d = c.x + c.w / 2;
+          const y2d = c.y + c.h / 2 + bob;
+          rx = x2d + (proj.px - x2d) * b;
+          ry = y2d + (proj.py - y2d) * b;
+          c.renderX = rx;
+          c.renderY = ry;
+
+          const ageSec = (now - (c.bornMs || 0)) / 1000;
+          const freshFactor = ageSec < 1.8 ? Math.pow(1 - ageSec / 1.8, 2) : 0;
+          const scale3d = 0.52 + proj.depth * 0.68;
+          const alpha3d = 0.17 + Math.pow(proj.depth, 1.35) * 0.83;
+
+          finalScale = c.scale * (1 + (scale3d - 1) * b) * (1 + freshFactor * 0.14);
+          finalAlpha = c.alpha * (1 + (alpha3d - 1) * b);
+          drawList.push({ c, rx, ry, rz: proj.rz, depth: proj.depth, scale: finalScale, alpha: finalAlpha, freshGlow: freshFactor * 14 });
+          continue;
+        }
+        drawList.push({ c, rx, ry, rz: proj.rz, depth: proj.depth, scale: finalScale, alpha: finalAlpha, freshGlow: 0 });
+      }
+
+      if (b > 0.04) {
+        drawList.sort((a, k) => a.rz - k.rz);
+      }
+
+      // Ultra-fast GPU sprite blit for all cardless glowing colored sentences (ZERO per-frame shadowBlur!)
+      ctx.save();
+      for (let i = 0; i < drawList.length; i++) {
+        const item = drawList[i];
+        if (item.alpha <= 0.01) continue;
+        const c = item.c;
+        if (!c.sprite) c.sprite = buildCardSprite(c.lines || [c.text], c.color);
+        const sp = c.sprite;
+        const dw = sp.logicalW * item.scale;
+        const dh = sp.logicalH * item.scale;
+        ctx.globalAlpha = Math.max(0, Math.min(1, item.alpha));
+        ctx.drawImage(sp.canvas, item.rx - dw * 0.5, item.ry - dh * 0.5, dw, dh);
       }
       ctx.restore();
     }
@@ -1581,10 +1909,38 @@
       return null;
     }
 
+    // Interactive drag-to-spin on the 3D sphere (gentle momentum inertia)
+    canvas.addEventListener("mousedown", (e) => {
+      if (stage.config.phase === "collecting" && stage.config.visualMode === "constellation" && stage.config.constellationStyle !== "2d") {
+        stage.sphere.dragging = true;
+        stage.sphere.lastX = e.clientX;
+        stage.sphere.lastY = e.clientY;
+        canvas.style.cursor = "grabbing";
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (stage.sphere.dragging) {
+        stage.sphere.dragging = false;
+        canvas.style.cursor = "default";
+      }
+    });
+
     canvas.addEventListener("mousemove", (e) => {
+      if (stage.sphere.dragging) {
+        const dx = e.clientX - stage.sphere.lastX;
+        const dy = e.clientY - stage.sphere.lastY;
+        stage.sphere.lastX = e.clientX;
+        stage.sphere.lastY = e.clientY;
+        stage.sphere.rotY += dx * 0.0065;
+        stage.sphere.rotX = Math.max(-0.82, Math.min(0.82, stage.sphere.rotX - dy * 0.0055));
+        stage.sphere.velY = Math.max(-2.2, Math.min(2.2, dx * 0.08));
+        return;
+      }
       const hit = hitTestWord(e.clientX, e.clientY);
       stage.hoveredWord = hit;
-      canvas.style.cursor = hit ? "pointer" : "default";
+      const canGrab = stage.config.phase === "collecting" && stage.config.visualMode === "constellation" && stage.config.constellationStyle !== "2d";
+      canvas.style.cursor = hit ? "pointer" : (canGrab ? "grab" : "default");
       if (hit) {
         elTooltip.style.display = "block";
         elTooltip.style.left = Math.min(viewW - 220, e.clientX + 16) + "px";
@@ -1609,10 +1965,21 @@
       });
     }
 
-    const toggleQr = () => postConfig({ qrExpanded: !stage.config.qrExpanded });
+    const toggleQr = () => {
+      const next = !stage.config.qrExpanded;
+      // Optimistic instant GPU transition on the podium screen
+      stage.config.qrExpanded = next;
+      elQrCard.classList.toggle("expanded", next && stage.config.phase !== "wordcloud");
+      postConfig({ qrExpanded: next });
+    };
     const togglePhase = () => {
       const next = stage.config.phase === "wordcloud" ? "collecting" : "wordcloud";
       postConfig({ phase: next, qrExpanded: false });
+    };
+    const toggleConstellationStyle = () => {
+      const next = stage.config.constellationStyle === "2d" ? "3d" : "2d";
+      postConfig({ visualMode: "constellation", constellationStyle: next });
+      showToast(next === "3d" ? "已切换为 3D 旋转球体星河 🌐" : "已切换为 2D 平面星河 🌌");
     };
     elQrCard.onclick = toggleQr;
 
@@ -1631,6 +1998,8 @@
         togglePhase();
       } else if (e.key === "q" || e.key === "Q") {
         toggleQr();
+      } else if (e.key === "g" || e.key === "G") {
+        toggleConstellationStyle();
       } else if (e.key === "f" || e.key === "F") {
         btnFullscreen.click();
       } else if (e.key === "s" || e.key === "S") {
@@ -1655,6 +2024,10 @@
       const prevPalette = stage.config.palette;
       const prevVisualMode = stage.config.visualMode;
       stage.config = snap.config;
+      if (!stage.sphere.initialized) {
+        stage.sphere.initialized = true;
+        stage.sphere.blend = stage.config.constellationStyle === "2d" ? 0 : 1;
+      }
       stage.qrTargetUrl = snap.qrTargetUrl;
       stage.cpolar = snap.cpolar || stage.cpolar;
       stage.sakura = snap.sakura || stage.sakura;
@@ -1667,7 +2040,9 @@
       } else {
         // Remove any deleted/rejected messages from cards
         const validIds = new Set(stage.messages.map((m) => m.id));
+        const prevLen = stage.cards.length;
         stage.cards = stage.cards.filter((c) => validIds.has(c.id));
+        if (stage.cards.length !== prevLen) assignSphereSlots();
         stage.danmaku = stage.danmaku.filter((d) => validIds.has(d.id));
         if (prevPalette !== stage.config.palette) {
           recolorExistingEntities();
@@ -1680,12 +2055,12 @@
         // Restore faded/converged constellation cards smoothly outward!
         restoreCardsFromCloud();
         if (snap.config.visualMode === "danmaku") relayoutDanmakuLanes(true);
-        layoutWordCloud();
+        ensureWordCloudLayout(false);
       } else {
         if (prevVisualMode !== snap.config.visualMode && snap.config.visualMode === "danmaku") {
           relayoutDanmakuLanes(true);
         }
-        layoutWordCloud();
+        ensureWordCloudLayout(false);
       }
       syncDomFromState();
     }
@@ -1719,7 +2094,7 @@
         stage.keywords = data.keywords || [];
         addVisualMessage(data.message, true);
         if (stage.config.visualMode === "livecloud" || stage.config.phase === "wordcloud") {
-          layoutWordCloud();
+          ensureWordCloudLayout(true);
         }
         syncDomFromState();
       });

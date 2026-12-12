@@ -1,6 +1,6 @@
 {
   "name": "live-wordcloud",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency live interactive word-graph, danmaku & Chinese keyword word-cloud projection system for speeches, classes, and events.",
   "main": "server.js",
   "scripts": {

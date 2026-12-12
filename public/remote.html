@@ -270,6 +270,10 @@
       <button class="btn btn-sm" data-vmode="danmaku">弹幕流</button>
       <button class="btn btn-sm" data-vmode="livecloud">实时词云</button>
     </div>
+    <div class="grid-2" id="elRemoteConstellationStyle">
+      <button class="btn btn-xs" data-cstyle="2d">🌌 星河 · 2D 平面</button>
+      <button class="btn btn-xs" data-cstyle="3d">🌐 星河 · 3D 球体</button>
+    </div>
     <div class="grid-4">
       <button class="btn btn-xs" data-pal="cyber">赛博青紫</button>
       <button class="btn btn-xs" data-pal="gold">鎏金盛典</button>
@@ -370,6 +374,9 @@
       document.getElementById("cntApproved").textContent = stats.approvedCount;
 
       document.querySelectorAll("[data-vmode]").forEach((b) => b.classList.toggle("active", b.dataset.vmode === config.visualMode));
+      const cStyle = config.constellationStyle === "2d" ? "2d" : "3d";
+      document.getElementById("elRemoteConstellationStyle").style.display = config.visualMode === "constellation" ? "grid" : "none";
+      document.querySelectorAll("[data-cstyle]").forEach((b) => b.classList.toggle("active", b.dataset.cstyle === cStyle));
       document.querySelectorAll("[data-pal]").forEach((b) => b.classList.toggle("active", b.dataset.pal === config.palette));
       document.getElementById("chkApproval").checked = !!config.requireApproval;
 
@@ -446,6 +453,13 @@
     };
     document.querySelectorAll("[data-vmode]").forEach((b) => {
       b.onclick = () => apiPost("/api/admin/config", { visualMode: b.dataset.vmode, phase: "collecting" });
+    });
+    document.querySelectorAll("[data-cstyle]").forEach((b) => {
+      b.onclick = async () => {
+        const next = b.dataset.cstyle;
+        await apiPost("/api/admin/config", { visualMode: "constellation", constellationStyle: next, phase: "collecting" });
+        showToast(next === "3d" ? "大屏已切为 3D 球体星河 🌐" : "大屏已切为 2D 平面星河 🌌");
+      };
     });
     document.querySelectorAll("[data-pal]").forEach((b) => {
       b.onclick = () => apiPost("/api/admin/config", { palette: b.dataset.pal });
