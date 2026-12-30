@@ -3,366 +3,749 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>管理员后台 · 实时互动词图与词云管理</title>
+  <meta name="color-scheme" content="dark" />
+  <title>管理员后台 · Live WordCloud 实时互动词云系统</title>
   <style>
     :root {
-      --bg: #0b0f1a;
-      --panel: #131929;
-      --card: #1a2236;
-      --input: #0e1322;
-      --border: #293552;
+      color-scheme: dark;
+      --bg-canvas: #050814;
+      --bg-surface: #0c1222;
+      --bg-elevated: #131c31;
+      --bg-input: #070d1a;
+      --bg-hover: #1b2742;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-default: rgba(148, 163, 184, 0.24);
+      --border-accent: rgba(56, 189, 248, 0.52);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
       --accent: #38bdf8;
-      --indigo: #6366f1;
-      --green: #22c55e;
-      --yellow: #facc15;
-      --red: #ef4444;
-      --text: #f1f5f9;
-      --sub: #94a3b8;
+      --indigo: #818cf8;
+      --accent-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      --live: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 9999px;
+      --scrollbar-track: #0c1222;
+      --scrollbar-thumb: #334155;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-padding-top: 76px;
+    }
+
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 70% 35% at 15% -5%, rgba(56, 189, 248, 0.08) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 30% at 85% -5%, rgba(99, 102, 241, 0.08) 0%, transparent 65%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "HarmonyOS Sans SC", system-ui, sans-serif;
+      line-height: 1.5;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .icon-sm { width: 14px; height: 14px; }
+
+    /* App Shell Topbar */
     header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      background: rgba(12, 18, 34, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
+      backdrop-filter: blur(12px);
     }
+
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.26));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .brand-name {
       font-size: 16px;
       font-weight: 800;
+      letter-spacing: -0.01em;
     }
-    .badge {
+
+    .brand-sub {
       font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 99px;
-      background: rgba(56, 189, 248, 0.18);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--text-muted);
+      font-weight: 500;
     }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--live);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    .badge-dot.cloud {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+    }
+
+    /* Buttons */
     .btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 13px;
-      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 6px;
       font-family: inherit;
-      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, filter 0.15s ease;
     }
-    .btn:hover { border-color: var(--accent); background: #222d46; }
-    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; color: #fff; }
-    .btn-green { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
-    .btn-yellow { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.45); color: #fde047; }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-    .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.22); }
 
+    .btn:hover { border-color: var(--border-accent); background: var(--bg-hover); }
+    .btn:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent-grad);
+      border-color: rgba(125, 211, 252, 0.38);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.22);
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--accent-grad); border-color: rgba(125, 211, 252, 0.65); }
+
+    .btn-green { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.42); color: #86efac; }
+    .btn-green:hover { background: rgba(34, 197, 94, 0.22); border-color: rgba(34, 197, 94, 0.65); }
+
+    .btn-yellow { background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); border-color: rgba(253, 230, 138, 0.5); color: #0b1120; font-weight: 700; }
+    .btn-yellow:hover { filter: brightness(1.08); background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); }
+
+    .btn-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.65); }
+
+    .btn-xs { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Main Workspace Grid */
     .container {
-      max-width: 1380px;
+      max-width: 1440px;
       width: 100%;
       margin: 0 auto;
-      padding: 18px 20px 40px;
+      padding: 20px 24px 48px;
       display: grid;
-      grid-template-columns: 440px 1fr;
-      gap: 18px;
+      grid-template-columns: 456px 1fr;
+      gap: 20px;
+      align-items: start;
     }
-    @media (max-width: 980px) {
-      .container { grid-template-columns: 1fr; }
+
+    @media (max-width: 1040px) {
+      .container { grid-template-columns: 1fr; padding: 16px; }
     }
-    .col { display: flex; flex-direction: column; gap: 14px; }
+
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    /* Bento Panels */
     .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
+
+    .panel-highlight {
+      border-color: rgba(56, 189, 248, 0.36);
+      background: linear-gradient(145deg, rgba(12, 18, 34, 0.98) 0%, rgba(15, 27, 52, 0.94) 100%);
+    }
+
     .panel-title {
       font-size: 14px;
-      font-weight: 800;
-      color: #e2e8f0;
+      font-weight: 700;
+      color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title-left {
+      display: inline-flex;
+      align-items: center;
       gap: 8px;
     }
+
+    .panel-title-left .icon { color: var(--accent); }
+
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-size: 12px;
-      color: var(--sub);
+      color: var(--text-secondary);
     }
-    input[type="text"], input[type="number"], textarea, select {
-      background: var(--input);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 8px 10px;
+
+    .field label { font-weight: 600; color: var(--text-secondary); }
+
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
       font-size: 13px;
       font-family: inherit;
-      outline: none;
+      line-height: 1.45;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    input::placeholder, textarea::placeholder { color: #64748b; }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    textarea { resize: vertical; }
+
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Custom Toggle Switch */
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 9px 12px;
-      border-radius: 9px;
+      gap: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
       font-size: 13px;
+      cursor: pointer;
     }
+
+    .toggle-switch {
+      appearance: none;
+      width: 42px;
+      height: 22px;
+      border-radius: var(--radius-pill);
+      background: #27344d;
+      border: 1px solid var(--border-default);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toggle-switch:checked {
+      background: #0284c7;
+      border-color: var(--accent);
+    }
+
+    .toggle-switch:checked::after {
+      transform: translateX(20px);
+      background: #ffffff;
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--bg-elevated);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+    }
+
+    /* KPI Telemetry Cards */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
-    .stat-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      text-align: center;
-    }
-    .stat-num { font-size: 24px; font-weight: 800; font-family: monospace; color: var(--accent); }
-    .stat-lbl { font-size: 11px; color: var(--sub); margin-top: 2px; }
 
-    .tunnel-box {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 10px;
-      padding: 11px 12px;
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-box::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: var(--stat-accent, var(--accent));
+      opacity: 0.7;
+    }
+
+    .stat-lbl {
       font-size: 12px;
-      line-height: 1.55;
-      color: #cbd5e1;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
+
+    .stat-num {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--stat-accent, var(--accent));
+      letter-spacing: -0.02em;
+    }
+
+    /* Info & Log Boxes */
+    .tunnel-box {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
     .tunnel-box code {
-      background: rgba(0, 0, 0, 0.35);
-      padding: 1px 6px;
-      border-radius: 4px;
+      background: rgba(5, 8, 20, 0.7);
+      padding: 2px 7px;
+      border-radius: 5px;
       color: #7dd3fc;
-      font-family: Consolas, monospace;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      word-break: break-all;
     }
+
     .log-box {
-      background: #070b14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: Consolas, monospace;
+      background: #040710;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 11px;
-      line-height: 1.45;
+      line-height: 1.5;
       color: #94a3b8;
-      max-height: 130px;
+      max-height: 136px;
       overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-all;
     }
+
     details summary {
       cursor: pointer;
       font-size: 12px;
-      color: var(--sub);
+      font-weight: 600;
+      color: var(--text-muted);
       user-select: none;
     }
-    details summary:hover { color: var(--text); }
+    details summary:hover { color: var(--text-primary); }
+
+    /* Mobile Remote QR Card */
     .remote-box {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       flex-wrap: wrap;
     }
+
     .remote-qr-frame {
-      width: 138px;
-      height: 138px;
+      width: 136px;
+      height: 136px;
       background: #ffffff;
-      border-radius: 10px;
-      padding: 6px;
+      border-radius: 12px;
+      padding: 7px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     }
+
     .remote-qr-frame img {
       width: 100%;
       height: 100%;
       display: block;
       image-rendering: pixelated;
     }
+
+    /* Warmup Progress */
     .prog-wrap {
       width: 100%;
-      height: 8px;
+      height: 7px;
       background: #1e293b;
-      border-radius: 99px;
+      border-radius: var(--radius-pill);
       overflow: hidden;
     }
+
     .prog-fill {
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, #f59e0b, #22c55e);
-      transition: width 0.25s;
+      transition: width 0.25s ease;
     }
 
     /* Messages & Keywords */
-    .tabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-    .tab-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--sub);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: rgba(56, 189, 248, 0.18);
-      border-color: var(--accent);
-      color: #fff;
-    }
     .msg-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 520px;
+      max-height: 500px;
       overflow-y: auto;
       padding-right: 4px;
     }
+
     .msg-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--green);
-      border-radius: 9px;
-      padding: 10px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--live);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      transition: border-color 0.15s ease;
     }
-    .msg-card.pending { border-left-color: var(--yellow); background: rgba(250, 204, 21, 0.07); }
-    .msg-card.rejected { border-left-color: var(--red); opacity: 0.65; }
-    .msg-text { font-size: 14px; line-height: 1.45; color: #f8fafc; }
-    .msg-meta { font-size: 11px; color: var(--sub); margin-top: 3px; }
+
+    .msg-card:hover { border-color: var(--border-default); }
+    .msg-card.pending { border-left-color: var(--warn); background: rgba(245, 158, 11, 0.07); }
+    .msg-card.rejected { border-left-color: var(--danger); opacity: 0.62; }
+    .msg-text { font-size: 14px; line-height: 1.5; color: var(--text-primary); word-break: break-word; }
+    .msg-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag-warmup {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      margin-left: 6px;
+    }
 
     .kw-cloud-admin {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      max-height: 240px;
+      max-height: 220px;
       overflow-y: auto;
     }
+
     .kw-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 99px;
-      padding: 4px 10px;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 5px 11px;
       font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
       cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
-    .kw-pill:hover { border-color: var(--red); color: #fca5a5; }
-    .kw-pill.hidden-kw { opacity: 0.55; text-decoration: line-through; border-style: dashed; }
-    .kw-pill.hidden-kw:hover { border-color: var(--green); color: #86efac; }
 
+    .kw-pill:hover { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
+    .kw-pill.hidden-kw { opacity: 0.55; text-decoration: line-through; border-style: dashed; }
+    .kw-pill.hidden-kw:hover { border-color: rgba(34, 197, 94, 0.65); color: #86efac; background: rgba(34, 197, 94, 0.08); }
+
+    /* Toast */
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      background: #1e293b;
-      border: 1px solid var(--accent);
-      color: #fff;
-      padding: 9px 18px;
-      border-radius: 9px;
+      transform: translate3d(-50%, 16px, 0);
+      background: rgba(12, 18, 34, 0.96);
+      border: 1px solid var(--border-accent);
+      color: var(--text-primary);
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
       font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
       opacity: 0;
       pointer-events: none;
-      transition: all 0.2s;
+      transition: opacity 0.2s ease, transform 0.22s ease;
       z-index: 99;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>⚙️ 管理员后台</span>
-      <span class="badge" id="elPhaseBadge">实时收集阶段</span>
+      <div class="brand-logo" aria-hidden="true">
+        <svg class="icon" style="width:19px;height:19px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><path d="M12 3a14 14 0 0 0 0 18"/><path d="M12 3a14 14 0 0 1 0 18"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Live WordCloud · 管理员后台</div>
+        <div class="brand-sub">实时互动大屏与中文关键词词云控制台</div>
+      </div>
+      <span class="badge">
+        <span class="badge-dot" id="elPhaseDot" aria-hidden="true"></span>
+        <span id="elPhaseBadge">实时收集阶段</span>
+      </span>
     </div>
     <div class="row">
-      <button class="btn btn-primary" id="btnTogglePhase">✨ 结束收集 · 生成大屏词云</button>
-      <button class="btn" id="btnZoomQr">🔍 大屏放大/缩小二维码</button>
-      <a class="btn btn-green" href="/screen" target="_blank" style="text-decoration:none;">🖥️ 打开投影大屏</a>
-      <a class="btn" href="/m" target="_blank" style="text-decoration:none;">📱 预览手机扫码页</a>
+      <button type="button" class="btn btn-primary" id="btnTogglePhase">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+        </svg>
+        <span id="btnTogglePhaseTxt">结束收集 · 生成大屏词云</span>
+      </button>
+      <button type="button" class="btn" id="btnZoomQr">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3"/><path d="M14 20h6"/>
+        </svg>
+        <span>大屏放缩二维码</span>
+      </button>
+      <a class="btn btn-green" href="/screen" target="_blank" rel="noopener">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        <span>打开投影大屏</span>
+      </a>
+      <a class="btn" href="/m" target="_blank" rel="noopener">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+        </svg>
+        <span>预览扫码页</span>
+      </a>
     </div>
   </header>
 
   <main class="container">
-    <!-- Left Column: Tunnel, Stage Controls, Settings -->
+    <!-- Left Column: Stage Settings, Tunnel Engine, Safety -->
     <div class="col">
-      <!-- Built-in Dual Tunnel Engine Config (cpolar + SakuraFrp) -->
-      <section class="panel">
+      <!-- Stage Text & Visual Style -->
+      <section class="panel" aria-label="大屏标题与视觉设置">
         <div class="panel-title">
-          <span>🌐 1. 内置全自动穿透引擎（双引擎任选）</span>
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><path d="M12 3a14 14 0 0 0 0 18"/>
+            </svg>
+            1. 大屏标题与视觉设置
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="inpTitle">大屏主标题</label>
+          <input type="text" id="inpTitle" />
+        </div>
+        <div class="field">
+          <label for="inpSubtitle">大屏副标题</label>
+          <input type="text" id="inpSubtitle" />
+        </div>
+        <div class="field">
+          <label for="inpPrompt">手机端引导问题（观众扫码后看到的提问）</label>
+          <textarea id="inpPrompt" rows="2"></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field" style="flex:1;">
+            <label for="selVisualMode">收集阶段动画样式</label>
+            <select id="selVisualMode">
+              <option value="constellation">星河漂浮实时词图（推荐）</option>
+              <option value="danmaku">科技弹幕流（防遮挡）</option>
+              <option value="livecloud">实时生长词云</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1;">
+            <label for="selPalette">大屏配色主题</label>
+            <select id="selPalette">
+              <option value="cyber">赛博青紫</option>
+              <option value="gold">鎏金盛典</option>
+              <option value="aurora">极光霓虹</option>
+              <option value="youth">青春活力</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="elConstellationStyleRow">
+          <label>星河词图空间形态（实时平滑形变，清爽无卡片纯彩字）</label>
+          <div class="segmented" role="group" aria-label="星河空间形态">
+            <button type="button" class="seg-btn" data-cstyle="2d" aria-pressed="false">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="11" r="1.2" fill="currentColor"/><circle cx="11" cy="15.5" r="1.2" fill="currentColor"/>
+              </svg>
+              <span>2D 平面星河</span>
+            </button>
+            <button type="button" class="seg-btn" data-cstyle="3d" aria-pressed="false">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><path d="M12 3a14 14 0 0 0 0 18"/><path d="M12 3a14 14 0 0 1 0 18"/>
+              </svg>
+              <span>3D 旋转球体</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnSaveTexts">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>保存并实时同步到大屏</span>
+        </button>
+      </section>
+
+      <!-- Built-in Dual Tunnel Engine Config -->
+      <section class="panel" aria-label="内置全自动穿透引擎">
+        <div class="panel-title">
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            2. 内置公网穿透引擎（双引擎任选）
+          </span>
           <span id="elQrModeBadge" class="badge">检测中</span>
         </div>
 
         <div class="tunnel-box">
           <div>当前大屏二维码指向：<code id="elActiveQrUrl">-</code></div>
-          <div id="elTunnelStatusLine" style="margin-top:4px; color:#94a3b8;">
-            提前填写一次 Token 并保存，通过 <strong>npm start 或双击 start.bat 即可自动连接国内公网并切换二维码</strong>，现场全程零配置！
+          <div id="elTunnelStatusLine" style="margin-top:4px; color:var(--text-muted);">
+            提前填写一次 Token 并保存，通过 <strong>npm start 或双击 start.bat</strong> 即可自动连接公网并切换二维码。
           </div>
         </div>
 
-        <div class="tabs" style="padding-bottom:6px;">
-          <button class="tab-btn active" data-eng="cpolar">🚀 cpolar 极点云（推荐·国内HTTPS）</button>
-          <button class="tab-btn" data-eng="sakura">🌸 樱花穿透 SakuraFrp</button>
+        <div class="segmented" role="tablist" aria-label="选择穿透引擎">
+          <button type="button" class="seg-btn active" data-eng="cpolar">cpolar 极点云（推荐）</button>
+          <button type="button" class="seg-btn" data-eng="sakura">SakuraFrp 樱花穿透</button>
         </div>
 
         <!-- Engine Pane A: cpolar -->
         <div id="paneCpolar" style="display:flex; flex-direction:column; gap:10px;">
           <div class="field">
-            <label>cpolar Authtoken <span id="elCpolarTokenHint" style="color:#86efac;"></span></label>
-            <input type="password" id="inpCpolarToken" placeholder="登录 cpolar.com 后台 → 左侧「验证」复制你的 Authtoken" autocomplete="off" />
+            <label for="inpCpolarToken">cpolar Authtoken <span id="elCpolarTokenHint" style="color:#86efac;"></span></label>
+            <input type="password" id="inpCpolarToken" placeholder="登录 cpolar.com 后台 → 验证 → 复制 Authtoken" autocomplete="off" />
           </div>
 
           <div class="row">
             <div class="field" style="flex:1.1;">
-              <label>节点区域（国内直连选 cn_top）</label>
+              <label for="selCpolarRegion">节点区域（国内推荐 cn_top）</label>
               <select id="selCpolarRegion">
                 <option value="cn_top">cn_top（中国大陆高速 · 推荐）</option>
                 <option value="cn">cn（中国大陆常规）</option>
@@ -371,20 +754,20 @@
               </select>
             </div>
             <div class="field" style="flex:1;">
-              <label>固定子域名（免费版留空即可）</label>
+              <label for="inpCpolarSubdomain">固定子域名（免费版留空）</label>
               <input type="text" id="inpCpolarSubdomain" placeholder="付费预留子域名才填" />
             </div>
           </div>
 
-          <div class="switch-row" style="padding:7px 10px;">
-            <span style="font-size:12px;">优先使用 <strong>HTTPS</strong> 加密链接（不报 501，无证书警告）</span>
-            <input type="checkbox" id="chkCpolarHttps" checked style="width:16px; height:16px; cursor:pointer;" />
-          </div>
+          <label class="switch-row" for="chkCpolarHttps" style="padding:8px 11px;">
+            <span style="font-size:12px;">优先使用 <strong>HTTPS</strong> 加密链接（防拦截，无证书警告）</span>
+            <input type="checkbox" id="chkCpolarHttps" class="toggle-switch" checked />
+          </label>
 
           <div class="row">
-            <button class="btn btn-primary" id="btnCpolarStart" style="flex:1;">🚀 保存并自动启动 cpolar 穿透</button>
-            <button class="btn" id="btnCpolarRestart" title="重新连接 cpolar 隧道">🔄 重连</button>
-            <button class="btn btn-danger" id="btnCpolarStop" title="停止 cpolar 穿透">⏹ 停止</button>
+            <button type="button" class="btn btn-primary" id="btnCpolarStart" style="flex:1;">保存并启动 cpolar</button>
+            <button type="button" class="btn" id="btnCpolarRestart" title="重新连接 cpolar 隧道">重连</button>
+            <button type="button" class="btn btn-danger" id="btnCpolarStop" title="停止 cpolar 穿透">停止</button>
           </div>
 
           <details>
@@ -397,33 +780,33 @@
         <div id="paneSakura" style="display:none; flex-direction:column; gap:10px;">
           <div class="row">
             <div class="field" style="flex:1.5;">
-              <label>樱花访问密钥 (Token) <span id="elTokenHint" style="color:#86efac;"></span></label>
+              <label for="inpSakuraToken">樱花访问密钥 (Token) <span id="elTokenHint" style="color:#86efac;"></span></label>
               <input type="password" id="inpSakuraToken" placeholder="在樱花面板首页复制访问密钥" autocomplete="off" />
             </div>
             <div class="field" style="flex:0.9;">
-              <label>隧道 ID（纯数字）</label>
+              <label for="inpSakuraTunnelId">隧道 ID（纯数字）</label>
               <input type="text" id="inpSakuraTunnelId" placeholder="如：12345678" />
             </div>
           </div>
 
           <div class="row">
             <div class="field" style="width:110px;">
-              <label>访问协议</label>
+              <label for="selSakuraScheme">访问协议</label>
               <select id="selSakuraScheme">
                 <option value="http">http://</option>
                 <option value="https">https://</option>
               </select>
             </div>
             <div class="field" style="flex:1;">
-              <label>指定公网域名/地址（留空则自动识别）</label>
+              <label for="inpSakuraCustomUrl">指定公网地址（留空自动识别）</label>
               <input type="text" id="inpSakuraCustomUrl" placeholder="通常留空即可" />
             </div>
           </div>
 
           <div class="row">
-            <button class="btn btn-primary" id="btnSakuraStart" style="flex:1;">🌸 保存并自动启动樱花穿透</button>
-            <button class="btn" id="btnSakuraRestart" title="断开并重新握手隧道">🔄 重连</button>
-            <button class="btn btn-danger" id="btnSakuraStop" title="停止并关闭自动启动">⏹ 停止</button>
+            <button type="button" class="btn btn-primary" id="btnSakuraStart" style="flex:1;">保存并启动樱花穿透</button>
+            <button type="button" class="btn" id="btnSakuraRestart" title="断开并重新握手隧道">重连</button>
+            <button type="button" class="btn btn-danger" id="btnSakuraStop" title="停止并关闭自动启动">停止</button>
           </div>
 
           <details>
@@ -433,166 +816,180 @@
         </div>
 
         <details>
-          <summary>备用：手动填写其他公网网址（不使用内置引擎时）</summary>
+          <summary>备用：手动填写其他公网网址（反向代理 / 第三方隧道）</summary>
           <div class="row" style="margin-top:8px;">
-            <input type="text" id="inpPublicUrl" placeholder="例如：http://xxx.natappfree.cc" style="flex:1;" />
-            <button class="btn btn-xs" id="btnSaveUrl">应用备用地址</button>
+            <input type="text" id="inpPublicUrl" aria-label="备用公网网址" placeholder="例如：https://event.example.com" style="flex:1;" />
+            <button type="button" class="btn btn-xs" id="btnSaveUrl">应用地址</button>
           </div>
         </details>
       </section>
 
-      <!-- Stage Text & Visual Style -->
-      <section class="panel">
-        <div class="panel-title"><span>🎬 2. 大屏标题与视觉设置</span></div>
-
-        <div class="field">
-          <label>大屏主标题</label>
-          <input type="text" id="inpTitle" />
-        </div>
-        <div class="field">
-          <label>大屏副标题</label>
-          <input type="text" id="inpSubtitle" />
-        </div>
-        <div class="field">
-          <label>手机端引导问题（观众扫码后看到的提问）</label>
-          <textarea id="inpPrompt" rows="2"></textarea>
-        </div>
-
-        <div class="row">
-          <div class="field" style="flex:1;">
-            <label>收集阶段动画样式</label>
-            <select id="selVisualMode">
-              <option value="constellation">星河漂浮实时词图（推荐）</option>
-              <option value="danmaku">科技弹幕流</option>
-              <option value="livecloud">实时生长词云</option>
-            </select>
-          </div>
-          <div class="field" style="flex:1;">
-            <label>大屏配色主题</label>
-            <select id="selPalette">
-              <option value="cyber">赛博青紫</option>
-              <option value="gold">鎏金盛典</option>
-              <option value="aurora">极光霓虹</option>
-              <option value="youth">青春活力</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field" id="elConstellationStyleRow">
-          <label>星河词图空间形态（可实时平滑切换，无背景卡片纯彩字展示）</label>
-          <div class="row">
-            <button type="button" class="btn" data-cstyle="2d" style="flex:1; justify-content:center;">🌌 2D 平面星河</button>
-            <button type="button" class="btn" data-cstyle="3d" style="flex:1; justify-content:center;">🌐 3D 旋转球体</button>
-          </div>
-        </div>
-
-        <button class="btn btn-primary" id="btnSaveTexts">保存并实时同步到大屏</button>
-      </section>
-
       <!-- Safety & Moderation Settings -->
-      <section class="panel">
-        <div class="panel-title"><span>🛡️ 3. 防恶搞与安全设置</span></div>
-
-        <div class="switch-row">
-          <div>
-            <div style="font-weight:700;">开启「先审后上屏」</div>
-            <div style="font-size:11px; color:var(--sub);">开启后观众留言先进入右侧待审核队列，点通过才上大屏</div>
-          </div>
-          <input type="checkbox" id="chkApproval" style="width:18px; height:18px; cursor:pointer;" />
+      <section class="panel" aria-label="安全与频控设置">
+        <div class="panel-title">
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            3. 防恶搞与安全设置
+          </span>
         </div>
 
-        <div class="switch-row">
+        <label class="switch-row" for="chkApproval">
           <div>
-            <div style="font-weight:700;">生成词云后仍允许继续提交</div>
-            <div style="font-size:11px; color:var(--sub);">默认关闭，结束收集后手机端提示看大屏词云</div>
+            <div style="font-weight:700; color:var(--text-primary);">开启「先审后上屏」</div>
+            <div style="font-size:11px; color:var(--text-muted);">开启后观众留言先进入右侧待审核队列，审核通过才上大屏</div>
           </div>
-          <input type="checkbox" id="chkAllowAfterCloud" style="width:18px; height:18px; cursor:pointer;" />
-        </div>
+          <input type="checkbox" id="chkApproval" class="toggle-switch" />
+        </label>
+
+        <label class="switch-row" for="chkAllowAfterCloud">
+          <div>
+            <div style="font-weight:700; color:var(--text-primary);">生成词云后仍允许继续提交</div>
+            <div style="font-size:11px; color:var(--text-muted);">默认关闭，结束收集后手机端引导观众观看大屏词云</div>
+          </div>
+          <input type="checkbox" id="chkAllowAfterCloud" class="toggle-switch" />
+        </label>
 
         <div class="row">
           <div class="field" style="flex:1;">
-            <label>每人最多发送条数（0为不限）</label>
+            <label for="inpMaxPerDev">每人最多发送条数（0 为不限）</label>
             <input type="number" id="inpMaxPerDev" min="0" max="20" value="3" />
           </div>
           <div class="field" style="flex:1;">
-            <label>单条最大字数</label>
+            <label for="inpMaxLen">单条最大字数</label>
             <input type="number" id="inpMaxLen" min="15" max="120" value="60" />
           </div>
         </div>
 
         <div class="field">
-          <label>额外屏蔽敏感词（逗号分隔，自动拦截不上屏）</label>
+          <label for="inpBlockedWords">额外屏蔽敏感词（逗号分隔，自动拦截不上屏）</label>
           <input type="text" id="inpBlockedWords" placeholder="例如：广告,代考,刷屏词" />
         </div>
 
         <div class="row" style="justify-content:space-between; padding-top:4px;">
-          <button class="btn" id="btnSaveSafety">更新安全设置</button>
+          <button type="button" class="btn" id="btnSaveSafety">更新安全设置</button>
           <div class="row">
-            <a class="btn btn-green" href="/api/admin/export.csv" style="text-decoration:none;">📊 导出 CSV 留档</a>
-            <button class="btn btn-danger" id="btnClearAll">🗑️ 清空准备正式开场</button>
+            <a class="btn btn-green" href="/api/admin/export.csv">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>导出 CSV</span>
+            </a>
+            <button type="button" class="btn btn-danger" id="btnClearAll">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              <span>清空开场</span>
+            </button>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- Right Column: Teacher Mobile Remote QR, Warmup Scheduler, Stats, Moderation -->
+    <!-- Right Column: Telemetry, Mobile Remote QR, Warmup Pool, Keywords, Moderation -->
     <div class="col">
+      <!-- KPI Telemetry Strip -->
+      <section class="stats-grid" aria-label="现场互动实时指标">
+        <div class="stat-box" style="--stat-accent:#38bdf8;">
+          <div class="stat-lbl">已上屏心声</div>
+          <div class="stat-num" id="stApproved">0</div>
+        </div>
+        <div class="stat-box" style="--stat-accent:#fbbf24;">
+          <div class="stat-lbl">待审核留言</div>
+          <div class="stat-num" id="stPending">0</div>
+        </div>
+        <div class="stat-box" style="--stat-accent:#c084fc;">
+          <div class="stat-lbl">提取关键词</div>
+          <div class="stat-num" id="stKeywords">0</div>
+        </div>
+        <div class="stat-box" style="--stat-accent:#22c55e;">
+          <div class="stat-lbl">参与手机数</div>
+          <div class="stat-num" id="stUsers">0</div>
+        </div>
+      </section>
+
       <!-- Mobile Remote Control QR -->
-      <section class="panel" style="border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(135deg, rgba(19, 25, 41, 0.98), rgba(16, 30, 56, 0.92));">
+      <section class="panel panel-highlight" aria-label="手机遥控端扫码入口">
         <div class="panel-title">
-          <span>📱 手机遥控端（扫码用手机远程控制大屏，无需操作投影电脑）</span>
-          <span class="badge" style="color:#86efac;">专属口令保护</span>
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+            </svg>
+            手机遥控端（台下远程控屏，无需操作讲台电脑）
+          </span>
+          <span class="badge" style="color:#86efac; border-color:rgba(34,197,94,0.38); background:rgba(34,197,94,0.12);">专属口令保护</span>
         </div>
         <div class="remote-box">
           <div class="remote-qr-frame">
             <img id="elRemoteQrImg" alt="手机遥控端二维码" />
           </div>
-          <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
-            <div style="font-size:12px; color:#cbd5e1; line-height:1.55;">
-              开场前用手机扫此二维码，即可在台下远程：<strong>放缩大屏二维码、启动防冷场投放、审核/删留言、一键生成词云、远程触发大屏保存 4K 词云图</strong>。
+          <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:9px;">
+            <div style="font-size:12px; color:var(--text-secondary); line-height:1.6;">
+              开场前用手机扫此二维码，即可在台下远程：<strong>放缩大屏二维码、切换 2D/3D 球体星河、启动防冷场投放、审核留言、一键生成词云并保存 4K 图</strong>。
             </div>
-            <div class="tunnel-box" style="padding:6px 9px; font-size:11px; word-break:break-all;">
+            <div class="tunnel-box" style="padding:7px 10px; font-size:11px;">
               遥控地址：<code id="elRemoteUrl">-</code>
             </div>
             <div class="row">
-              <button class="btn btn-xs btn-primary" id="btnCopyRemote">📋 复制链接</button>
-              <a class="btn btn-xs" id="btnOpenRemote" href="/remote" target="_blank" style="text-decoration:none;">📱 预览遥控器</a>
-              <button class="btn btn-xs" id="btnRotateKey" title="如链接不慎泄露，可刷新安全口令使旧二维码失效">🔑 刷新安全口令</button>
+              <button type="button" class="btn btn-xs btn-primary" id="btnCopyRemote">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span>复制链接</span>
+              </button>
+              <a class="btn btn-xs" id="btnOpenRemote" href="/remote" target="_blank" rel="noopener">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+                <span>预览遥控端</span>
+              </a>
+              <button type="button" class="btn btn-xs" id="btnRotateKey" title="如链接不慎泄露，可刷新安全口令使旧二维码失效">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                </svg>
+                <span>刷新安全口令</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Warmup / Anti-Silence Timed Random Message Pool -->
-      <section class="panel">
+      <section class="panel" aria-label="防冷场预设消息池">
         <div class="panel-title">
-          <span>🔥 防冷场 · 预设消息池（起止时间内全自动随机分散上屏）</span>
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            防冷场 · 预设消息定时随机投放
+          </span>
           <span class="badge" id="elWarmupAdminBadge">待命</span>
         </div>
 
-        <div class="row">
-          <div class="field" style="width:120px;">
-            <label>起始时间 (秒)</label>
+        <div class="row" style="align-items:flex-end;">
+          <div class="field" style="width:116px;">
+            <label for="inpWarmupStart">起始时间 (秒)</label>
             <input type="number" id="inpWarmupStart" min="0" max="600" step="1" value="0" />
           </div>
-          <div class="field" style="width:120px;">
-            <label>终止时间 (秒)</label>
+          <div class="field" style="width:116px;">
+            <label for="inpWarmupEnd">终止时间 (秒)</label>
             <input type="number" id="inpWarmupEnd" min="2" max="600" step="1" value="60" />
           </div>
-          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--sub); margin-top:16px; cursor:pointer;">
-            <input type="checkbox" id="chkWarmupShuffle" checked style="width:15px; height:15px;" />
-            随机打乱消息顺序
+          <label for="chkWarmupShuffle" style="display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); padding-bottom:8px; cursor:pointer;">
+            <input type="checkbox" id="chkWarmupShuffle" class="toggle-switch" checked />
+            <span>随机打乱顺序</span>
           </label>
-          <span style="margin-left:auto; margin-top:16px; font-size:12px; color:#7dd3fc;" id="elWarmupCountLabel">当前共 0 条消息</span>
+          <span style="margin-left:auto; padding-bottom:8px; font-size:12px; font-weight:600; color:#7dd3fc; font-variant-numeric:tabular-nums;" id="elWarmupCountLabel">当前共 0 条消息</span>
         </div>
 
         <div class="field">
-          <label>预设消息列表（每行 1 条，将在上面设定的「起始~终止秒数」内全部随机发到大屏，也可直接在手机遥控器一键触发）</label>
+          <label for="txtWarmupList">预设消息列表（每行 1 条，将在设定起止秒数内全部随机分散发送到大屏）</label>
           <textarea id="txtWarmupList" rows="5" placeholder="每行输入一条预设暖场留言…"></textarea>
         </div>
 
-        <div id="elWarmupProgressWrap" style="display:none; flex-direction:column; gap:5px;">
-          <div style="display:flex; justify-content:space-between; font-size:12px; color:#fde047;">
+        <div id="elWarmupProgressWrap" style="display:none; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:#fde68a; font-variant-numeric:tabular-nums;">
             <span id="elWarmupProgressTxt">投放中：0 / 0 条</span>
             <span id="elWarmupRemTxt">剩余 --s</span>
           </div>
@@ -600,59 +997,57 @@
         </div>
 
         <div class="row">
-          <button class="btn" id="btnSaveWarmup">💾 保存列表与时长</button>
-          <button class="btn btn-yellow" id="btnStartWarmup" style="flex:1;">🚀 开始按起止时间随机投放</button>
-          <button class="btn btn-danger" id="btnStopWarmup">⏹ 停止投放</button>
-        </div>
-      </section>
-
-      <!-- Live Metrics -->
-      <section class="panel">
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-num" id="stApproved">0</div>
-            <div class="stat-lbl">已上屏心声</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" style="color:var(--yellow);" id="stPending">0</div>
-            <div class="stat-lbl">待审核留言</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" style="color:#c084fc;" id="stKeywords">0</div>
-            <div class="stat-lbl">提取关键词</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" style="color:var(--green);" id="stUsers">0</div>
-            <div class="stat-lbl">参与手机数</div>
-          </div>
+          <button type="button" class="btn" id="btnSaveWarmup">保存列表与时长</button>
+          <button type="button" class="btn btn-yellow" id="btnStartWarmup" style="flex:1;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3"/>
+            </svg>
+            <span>开始按起止时间随机投放</span>
+          </button>
+          <button type="button" class="btn btn-danger" id="btnStopWarmup">停止投放</button>
         </div>
       </section>
 
       <!-- Keyword Filter Control -->
-      <section class="panel">
+      <section class="panel" aria-label="实时分词热词管理">
         <div class="panel-title">
-          <span>🏷️ 实时分词热词管理（点击任意词可从词云隐藏/恢复）</span>
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            实时分词热词管理（点击任意热词可从词云隐藏或恢复）
+          </span>
         </div>
         <div class="kw-cloud-admin" id="elKwAdmin"></div>
       </section>
 
       <!-- Messages List & Moderation -->
-      <section class="panel" style="flex:1;">
+      <section class="panel" style="flex:1;" aria-label="现场留言列表与实时审核">
         <div class="panel-title">
-          <span>💬 现场留言列表与实时审核</span>
-          <button class="btn btn-xs btn-green" id="btnApproveAll">✅ 一键通过全部待审</button>
+          <span class="panel-title-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            现场留言列表与实时审核
+          </span>
+          <button type="button" class="btn btn-xs btn-green" id="btnApproveAll">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>一键通过全部待审</span>
+          </button>
         </div>
-        <div class="tabs">
-          <button class="tab-btn active" data-filter="all">全部 (<span id="cntAll">0</span>)</button>
-          <button class="tab-btn" data-filter="pending">待审核 (<span id="cntPending">0</span>)</button>
-          <button class="tab-btn" data-filter="approved">已上屏 (<span id="cntApproved">0</span>)</button>
+        <div class="segmented" role="tablist" aria-label="留言筛选">
+          <button type="button" class="seg-btn active" data-filter="all">全部 (<span id="cntAll">0</span>)</button>
+          <button type="button" class="seg-btn" data-filter="pending">待审核 (<span id="cntPending">0</span>)</button>
+          <button type="button" class="seg-btn" data-filter="approved">已上屏 (<span id="cntApproved">0</span>)</button>
         </div>
         <div class="msg-list" id="elMsgList"></div>
       </section>
     </div>
   </main>
 
-  <div class="toast" id="elToast"></div>
+  <div class="toast" id="elToast" role="status" aria-live="polite"></div>
 
   <script>
     "use strict";
@@ -697,16 +1092,16 @@
       const badge = document.getElementById("elWarmupAdminBadge");
       if (ws.running) {
         wrap.style.display = "flex";
-        badge.textContent = `🔥 投放中 (${ws.sentCount}/${ws.totalCount})`;
-        badge.style.color = "#fde047";
+        badge.textContent = `投放中 (${ws.sentCount}/${ws.totalCount})`;
+        badge.style.color = "#fde68a";
         const pct = ws.totalCount > 0 ? Math.min(100, (ws.sentCount / ws.totalCount) * 100) : 0;
         const remSec = Math.max(0, Math.ceil((ws.endsAt - Date.now()) / 1000));
-        document.getElementById("elWarmupProgressTxt").textContent = `正在 ${ws.startSec}s~${ws.endSec}s 区间内随机投放：已发 ${ws.sentCount} / ${ws.totalCount} 条`;
+        document.getElementById("elWarmupProgressTxt").textContent = `正在 ${ws.startSec}s ~ ${ws.endSec}s 区间内随机投放：已发 ${ws.sentCount} / ${ws.totalCount} 条`;
         document.getElementById("elWarmupRemTxt").textContent = `剩余约 ${remSec}s`;
         document.getElementById("elWarmupProgFill").style.width = `${pct.toFixed(1)}%`;
       } else {
         wrap.style.display = "none";
-        badge.textContent = ws.sentCount > 0 && ws.sentCount === ws.totalCount ? `✅ 上轮已发完 ${ws.totalCount} 条` : "待命";
+        badge.textContent = ws.sentCount > 0 && ws.sentCount === ws.totalCount ? `上轮已发完 ${ws.totalCount} 条` : "待命";
         badge.style.color = ws.sentCount > 0 ? "#86efac" : "#94a3b8";
       }
     }
@@ -718,10 +1113,11 @@
 
       // Top status
       const isCloud = config.phase === "wordcloud";
-      document.getElementById("elPhaseBadge").textContent = isCloud ? "✨ 关键词词云阶段" : "🟢 实时收集阶段";
-      document.getElementById("btnTogglePhase").textContent = isCloud ? "↩ 切回实时收集阶段" : "✨ 结束收集 · 生成大屏词云";
+      document.getElementById("elPhaseBadge").textContent = isCloud ? "关键词词云阶段" : "实时收集阶段";
+      document.getElementById("elPhaseDot").classList.toggle("cloud", isCloud);
+      document.getElementById("btnTogglePhaseTxt").textContent = isCloud ? "切回实时收集阶段" : "结束收集 · 生成大屏词云";
 
-      // QR & Dual Built-in Tunnel status (cpolar + SakuraFrp)
+      // QR & Dual Built-in Tunnel status
       const cp = adminState.cpolar || {};
       const sk = adminState.sakura || {};
       document.getElementById("elActiveQrUrl").textContent = qrTargetUrl;
@@ -730,35 +1126,35 @@
       const statusLine = document.getElementById("elTunnelStatusLine");
 
       if (cp.enabled && cp.status === "connected") {
-        badge.textContent = "🚀 cpolar 国内已在线";
+        badge.textContent = "cpolar 已在线";
         badge.style.color = "#86efac";
-        statusLine.innerHTML = `<span style="color:#86efac;">✅ cpolar (${cp.region}) 已打通国内 HTTPS 公网，大屏二维码已实时更新！下次启动将自动重连。</span>`;
+        statusLine.innerHTML = `<span style="color:#86efac;">cpolar (${cp.region}) 已打通国内 HTTPS 公网，大屏二维码已实时更新，下次启动将自动重连。</span>`;
       } else if (cp.enabled && cp.status === "starting") {
-        badge.textContent = "⏳ cpolar 连接中…";
+        badge.textContent = "cpolar 连接中…";
         badge.style.color = "#7dd3fc";
-        statusLine.innerHTML = `<span style="color:#7dd3fc;">⏳ 正在拉起内置 cpolar.exe 连接国内节点 (${cp.region})，请等待 2～3 秒…</span>`;
+        statusLine.innerHTML = `<span style="color:#7dd3fc;">正在拉起内置 cpolar.exe 连接国内节点 (${cp.region})，请等待 2～3 秒…</span>`;
       } else if (cp.enabled && (cp.status === "error" || cp.status === "missing_binary")) {
-        badge.textContent = "❌ cpolar 连接异常";
+        badge.textContent = "cpolar 异常";
         badge.style.color = "#fca5a5";
-        statusLine.innerHTML = `<span style="color:#fca5a5;">⚠️ ${cp.lastError || "连接失败，请展开下方 cpolar 日志查看原因"}</span>`;
+        statusLine.innerHTML = `<span style="color:#fca5a5;">${cp.lastError || "连接失败，请展开下方 cpolar 日志查看原因"}</span>`;
       } else if (sk.enabled && sk.status === "connected") {
-        badge.textContent = "🌸 樱花穿透已在线";
+        badge.textContent = "樱花穿透已在线";
         badge.style.color = "#86efac";
-        statusLine.innerHTML = `<span style="color:#86efac;">✅ 樱花隧道 #${sk.tunnelId} 已在线，大屏二维码已实时生效！</span>`;
+        statusLine.innerHTML = `<span style="color:#86efac;">樱花隧道 #${sk.tunnelId} 已在线，大屏二维码已实时生效。</span>`;
       } else if (sk.enabled && sk.status === "starting") {
-        badge.textContent = "⏳ 樱花连接中…";
+        badge.textContent = "樱花连接中…";
         badge.style.color = "#7dd3fc";
-        statusLine.innerHTML = `<span style="color:#7dd3fc;">⏳ 正在拉起内置 frpc.exe 连接隧道 #${sk.tunnelId}…</span>`;
+        statusLine.innerHTML = `<span style="color:#7dd3fc;">正在拉起内置 frpc.exe 连接隧道 #${sk.tunnelId}…</span>`;
       } else if (sk.enabled && (sk.status === "error" || sk.status === "missing_binary")) {
-        badge.textContent = "❌ 樱花连接异常";
+        badge.textContent = "樱花穿透异常";
         badge.style.color = "#fca5a5";
-        statusLine.innerHTML = `<span style="color:#fca5a5;">⚠️ ${sk.lastError || "连接失败，请查看樱花日志"}</span>`;
+        statusLine.innerHTML = `<span style="color:#fca5a5;">${sk.lastError || "连接失败，请查看樱花日志"}</span>`;
       } else if (config.publicUrl || detectedTunnelUrl || isPublic) {
-        badge.textContent = "✅ 公网地址已生效";
+        badge.textContent = "公网地址已生效";
         badge.style.color = "#86efac";
       } else {
-        badge.textContent = "⚠️ 未开公网（仅局域网）";
-        badge.style.color = "#fde047";
+        badge.textContent = "仅局域网访问";
+        badge.style.color = "#fde68a";
       }
 
       document.getElementById("elCpolarTokenHint").textContent = cp.hasToken ? `(已保存 ${cp.maskedToken}，不改可留空)` : "";
@@ -766,7 +1162,7 @@
       document.getElementById("elTokenHint").textContent = sk.hasToken ? `(已保存 ${sk.maskedToken}，不改可留空)` : "";
       document.getElementById("elSakuraLogs").textContent = (sk.logs && sk.logs.length) ? sk.logs.join("\n") : "尚未启动樱花穿透引擎";
 
-      // Teacher Phone Remote QR update
+      // Mobile Remote QR update
       if (adminState.remoteUrl && adminState.remoteUrl !== lastRemoteUrl) {
         lastRemoteUrl = adminState.remoteUrl;
         document.getElementById("elRemoteUrl").textContent = adminState.remoteUrl;
@@ -776,7 +1172,7 @@
 
       renderWarmupProgress();
 
-      // Sync form inputs once on initial load (or non-focused)
+      // Sync form inputs once on initial load
       if (!formInitialized) {
         formInitialized = true;
         const wCfg = config.warmup || { startSec: 0, endSec: 60, shuffle: true, messages: [] };
@@ -792,7 +1188,6 @@
         document.getElementById("selSakuraScheme").value = sk.scheme || "http";
         document.getElementById("inpSakuraCustomUrl").value = sk.customPublicUrl || "";
         document.getElementById("inpPublicUrl").value = config.publicUrl || detectedTunnelUrl || "";
-        // Default tab: show cpolar unless sakura is explicitly running and cpolar is not
         if (sk.enabled && !cp.enabled) switchEngineTab("sakura");
         else switchEngineTab("cpolar");
         document.getElementById("inpTitle").value = config.title || "";
@@ -816,7 +1211,9 @@
       const cStyle = config.constellationStyle === "2d" ? "2d" : "3d";
       document.getElementById("elConstellationStyleRow").style.display = config.visualMode === "constellation" ? "flex" : "none";
       document.querySelectorAll("[data-cstyle]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.cstyle === cStyle);
+        const active = b.dataset.cstyle === cStyle;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
       });
 
       // Stats
@@ -837,15 +1234,18 @@
         kwBox.innerHTML = `<span style="font-size:12px; color:#64748b;">暂无提取热词，等待现场扫码提交或启动「预设消息池」投放</span>`;
       } else {
         keywords.slice(0, 40).forEach((k) => {
-          const pill = document.createElement("span");
+          const pill = document.createElement("button");
+          pill.type = "button";
           pill.className = "kw-pill";
-          pill.title = "点击从词云中屏蔽此词";
-          pill.innerHTML = `<span>${k.word}</span><span style="color:#38bdf8; font-family:monospace;">×${k.count}</span>`;
+          pill.title = "点击从词云中隐藏此词";
+          pill.innerHTML = `<span></span><span style="color:#38bdf8; font-variant-numeric:tabular-nums;">×${k.count}</span>`;
+          pill.firstChild.textContent = k.word;
           pill.onclick = () => apiPost("/api/admin/word/toggle", { word: k.word });
           kwBox.appendChild(pill);
         });
         hidden.forEach((w) => {
-          const pill = document.createElement("span");
+          const pill = document.createElement("button");
+          pill.type = "button";
           pill.className = "kw-pill hidden-kw";
           pill.title = "点击恢复显示此词";
           pill.textContent = `已隐藏: ${w}`;
@@ -876,12 +1276,12 @@
           card.innerHTML = `
             <div style="flex:1; min-width:0;">
               <div class="msg-text">${safeText}</div>
-              <div class="msg-meta">${m.nick ? m.nick + " · " : "匿名 · "}${timeStr} · ${statusLabel}${m.isWarmup ? " · [预设]" : ""}</div>
+              <div class="msg-meta">${m.nick ? m.nick + " · " : "匿名 · "}${timeStr} · ${statusLabel}${m.isWarmup ? '<span class="tag-warmup">预设</span>' : ""}</div>
             </div>
-            <div class="row" style="flex-shrink:0;">
-              ${m.status !== "approved" ? `<button class="btn btn-xs btn-green" data-act="approve">通过</button>` : ""}
-              ${m.status === "approved" ? `<button class="btn btn-xs btn-yellow" data-act="reject">下屏</button>` : ""}
-              <button class="btn btn-xs btn-danger" data-act="delete">删</button>
+            <div class="row" style="flex-shrink:0; gap:6px;">
+              ${m.status !== "approved" ? `<button type="button" class="btn btn-xs btn-green" data-act="approve">通过</button>` : ""}
+              ${m.status === "approved" ? `<button type="button" class="btn btn-xs" data-act="reject">下屏</button>` : ""}
+              <button type="button" class="btn btn-xs btn-danger" data-act="delete">删除</button>
             </div>
           `;
           card.querySelectorAll("[data-act]").forEach((btn) => {
@@ -897,16 +1297,16 @@
       if (!adminState || !adminState.remoteUrl) return;
       try {
         await navigator.clipboard.writeText(adminState.remoteUrl);
-        showToast("已复制手机遥控端链接！");
+        showToast("已复制手机遥控端链接");
       } catch {
         prompt("请手动复制以下遥控器链接：", adminState.remoteUrl);
       }
     };
 
     document.getElementById("btnRotateKey").onclick = async () => {
-      if (!confirm("刷新口令后，之前扫过的手机遥控器链接将失效，需重新扫码。确定刷新？")) return;
+      if (!confirm("刷新口令后，之前扫过的手机遥控端链接将失效，需重新扫码。确定刷新？")) return;
       await apiPost("/api/admin/rotate-key");
-      showToast("安全口令已刷新，遥控二维码已更新！");
+      showToast("安全口令已刷新，遥控二维码已更新");
     };
 
     document.getElementById("txtWarmupList").addEventListener("input", updateWarmupCountLabel);
@@ -917,13 +1317,13 @@
       const endSec = Math.max(startSec + 1, Number(document.getElementById("inpWarmupEnd").value) || 60);
       const shuffle = document.getElementById("chkWarmupShuffle").checked;
       await apiPost("/api/admin/warmup/config", { startSec, endSec, shuffle, messages });
-      showToast(`已保存 ${messages.length} 条预设消息（${startSec}s ~ ${endSec}s）！`);
+      showToast(`已保存 ${messages.length} 条预设消息（${startSec}s ~ ${endSec}s）`);
     };
 
     document.getElementById("btnStartWarmup").onclick = async () => {
       const messages = updateWarmupCountLabel();
       if (messages.length === 0) {
-        showToast("预设消息列表为空，请先每行输入至少一条消息！");
+        showToast("预设消息列表为空，请先每行输入至少一条消息");
         return;
       }
       const startSec = Math.max(0, Number(document.getElementById("inpWarmupStart").value) || 0);
@@ -931,7 +1331,7 @@
       const shuffle = document.getElementById("chkWarmupShuffle").checked;
       const r = await apiPost("/api/admin/warmup/start", { startSec, endSec, shuffle, messages });
       if (r.ok) {
-        showToast(`🚀 已启动！${r.warmupStatus.totalCount} 条消息将在 ${startSec}s ~ ${endSec}s 内随机上屏`);
+        showToast(`已启动：${r.warmupStatus.totalCount} 条消息将在 ${startSec}s ~ ${endSec}s 内随机上屏`);
       } else {
         showToast(r.message || "启动失败");
       }
@@ -972,7 +1372,7 @@
       const preferHttps = document.getElementById("chkCpolarHttps").checked;
       const hasSavedToken = adminState && adminState.cpolar && adminState.cpolar.hasToken;
       if (!authtoken && !hasSavedToken) {
-        showToast("请先填写 cpolar 的 Authtoken！");
+        showToast("请先填写 cpolar 的 Authtoken");
         return;
       }
       await apiPost("/api/admin/cpolar", {
@@ -1003,11 +1403,11 @@
       const customPublicUrl = document.getElementById("inpSakuraCustomUrl").value.trim();
       const hasSavedToken = adminState && adminState.sakura && adminState.sakura.hasToken;
       if (!token && !hasSavedToken) {
-        showToast("请先填写樱花访问密钥 (Token)！");
+        showToast("请先填写樱花访问密钥 (Token)");
         return;
       }
       if (!tunnelId) {
-        showToast("请先填写樱花隧道 ID！");
+        showToast("请先填写樱花隧道 ID");
         return;
       }
       await apiPost("/api/admin/sakura", {
@@ -1018,7 +1418,7 @@
         customPublicUrl
       });
       document.getElementById("inpSakuraToken").value = "";
-      showToast("已写入 sakura.config.json，正在自动启动樱花穿透…");
+      showToast("已写入 sakura.config.json，正在启动樱花穿透…");
     };
 
     document.getElementById("btnSakuraRestart").onclick = async () => {
@@ -1034,7 +1434,7 @@
     document.getElementById("btnSaveUrl").onclick = async () => {
       const val = document.getElementById("inpPublicUrl").value.trim();
       await apiPost("/api/admin/config", { publicUrl: val });
-      showToast(val ? "备用公网地址已同步到大屏二维码！" : "已清除备用地址");
+      showToast(val ? "备用公网地址已同步到大屏二维码" : "已清除备用地址");
     };
 
     document.getElementById("btnSaveTexts").onclick = async () => {
@@ -1045,7 +1445,7 @@
         visualMode: document.getElementById("selVisualMode").value,
         palette: document.getElementById("selPalette").value
       });
-      showToast("大屏标题与样式已实时更新！");
+      showToast("大屏标题与样式已实时更新");
     };
 
     document.getElementById("selVisualMode").onchange = (e) => apiPost("/api/admin/config", { visualMode: e.target.value });
@@ -1053,7 +1453,7 @@
       b.onclick = async () => {
         const next = b.dataset.cstyle;
         await apiPost("/api/admin/config", { visualMode: "constellation", constellationStyle: next });
-        showToast(next === "3d" ? "已切换为 3D 旋转球体星河 🌐" : "已切换为 2D 平面星河 🌌");
+        showToast(next === "3d" ? "已切换为 3D 旋转球体星河" : "已切换为 2D 平面星河");
       };
     });
     document.getElementById("selPalette").onchange = (e) => apiPost("/api/admin/config", { palette: e.target.value });
@@ -1070,7 +1470,7 @@
         maxLength: Number(document.getElementById("inpMaxLen").value) || 60,
         blockedWords: blocked
       });
-      showToast("安全与频控设置已保存！");
+      showToast("安全与频控设置已保存");
     };
 
     document.getElementById("btnApproveAll").onclick = async () => {
@@ -1079,9 +1479,9 @@
     };
 
     document.getElementById("btnClearAll").onclick = async () => {
-      if (!confirm("确定清空当前所有留言吗？（旧记录会自动备份在 data/archives 文件夹中，不会彻底丢失）")) return;
+      if (!confirm("确定清空当前所有留言吗？（旧记录会自动备份在 data/archives 文件夹中）")) return;
       await apiPost("/api/admin/clear");
-      showToast("已归档旧记录并清空大屏，随时可以正式开场！");
+      showToast("已归档旧记录并清空大屏，随时可以正式开场");
     };
 
     document.querySelectorAll("[data-filter]").forEach((b) => {

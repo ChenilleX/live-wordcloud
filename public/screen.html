@@ -3,22 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>互动大屏 · 实时词图 & 关键词词云</title>
+  <meta name="color-scheme" content="dark" />
+  <title>互动大屏 · Live WordCloud 实时词图与关键词词云</title>
   <style>
     :root {
-      --bg-deep: #040714;
-      --bg-mid: #0a1128;
-      --glass: rgba(12, 20, 44, 0.72);
-      --glass-strong: rgba(10, 17, 38, 0.88);
-      --border: rgba(96, 165, 250, 0.25);
-      --border-bright: rgba(56, 189, 248, 0.55);
+      color-scheme: dark;
+      --bg-deep: #050814;
+      --bg-mid: #0c1222;
+      --glass: rgba(12, 18, 34, 0.86);
+      --glass-strong: rgba(9, 15, 34, 0.95);
+      --border: rgba(148, 163, 184, 0.22);
+      --border-bright: rgba(56, 189, 248, 0.52);
       --cyan: #38bdf8;
       --indigo: #818cf8;
       --purple: #c084fc;
       --gold: #fbbf24;
-      --green: #34d399;
+      --green: #22c55e;
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -179,11 +189,22 @@
     }
 
     .qr-title {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 800;
       color: #f8fafc;
       text-align: center;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qr-card:focus-visible,
+    .rank-chip:focus-visible,
+    .dock-btn:focus-visible,
+    .corner-fs-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
     }
 
     .qr-url {
@@ -236,82 +257,85 @@
       align-items: center;
       gap: 6px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 99px;
-      padding: 4px 12px;
+      padding: 5px 12px;
       font-size: 13px;
       font-weight: 700;
+      color: #f8fafc;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
-      transition: all 0.18s;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
     }
 
     .rank-chip:hover {
-      background: rgba(56, 189, 248, 0.24);
+      background: rgba(56, 189, 248, 0.22);
       border-color: var(--cyan);
       transform: translateY(-2px);
     }
 
     .rank-num {
       font-size: 11px;
-      font-weight: 900;
+      font-weight: 800;
       padding: 1px 6px;
       border-radius: 99px;
-      background: rgba(56, 189, 248, 0.25);
+      background: rgba(56, 189, 248, 0.24);
       color: #bae6fd;
     }
 
-    .rank-chip:nth-child(2) .rank-num { background: #f59e0b; color: #111827; }
+    .rank-chip:nth-child(2) .rank-num { background: #f59e0b; color: #0b1120; }
     .rank-chip:nth-child(3) .rank-num { background: #38bdf8; color: #082f49; }
-    .rank-chip:nth-child(4) .rank-num { background: #a855f7; color: #fff; }
+    .rank-chip:nth-child(4) .rank-num { background: #a855f7; color: #ffffff; }
 
     /* Hover Tooltip on Word Cloud */
     .word-tooltip {
       position: fixed;
       z-index: 25;
       pointer-events: none;
-      background: rgba(7, 12, 28, 0.94);
-      border: 1px solid var(--cyan);
+      background: rgba(9, 15, 34, 0.96);
+      border: 1px solid var(--border-bright);
       border-radius: 10px;
       padding: 7px 12px;
       font-size: 13px;
       color: #fff;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       display: none;
       white-space: nowrap;
     }
 
-    /* Keyword Quote Drill-Down Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 20, 0.72);
-      backdrop-filter: blur(8px);
-      z-index: 40;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    .modal-backdrop.show {
-      display: flex;
-    }
-
-    .modal-card {
-      width: min(680px, 92vw);
-      max-height: 78vh;
-      background: #0c142c;
+    /* Native Modal <dialog> for Keyword Quote Drill-Down */
+    dialog.quote-dialog {
+      margin: auto;
+      padding: 0;
       border: 1px solid var(--border-bright);
       border-radius: 18px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+      background: #0c1222;
+      color: var(--text-main);
+      width: min(680px, 92vw);
+      max-height: 78vh;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    dialog.quote-dialog[open] {
       display: flex;
       flex-direction: column;
+    }
+
+    dialog.quote-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.quote-dialog::backdrop {
+      background: rgba(2, 6, 20, 0.76);
       overflow: hidden;
+      overscroll-behavior: contain;
     }
 
     .modal-head {
       padding: 16px 22px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -319,10 +343,11 @@
       background: rgba(56, 189, 248, 0.08);
     }
 
-    .modal-head h3 {
-      font-size: 20px;
+    .modal-head h1 {
+      font-size: 19px;
       font-weight: 800;
-      color: #fff;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
     }
 
     .modal-body {
@@ -334,11 +359,11 @@
     }
 
     .quote-item {
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
       border-left: 3px solid var(--cyan);
-      border-radius: 10px;
-      padding: 12px 15px;
+      border-radius: 12px;
+      padding: 12px 16px;
       font-size: 16px;
       line-height: 1.55;
       color: #f1f5f9;
@@ -355,7 +380,8 @@
     .quote-meta {
       font-size: 12px;
       color: var(--text-sub);
-      margin-top: 4px;
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Subtle Corner Fullscreen Trigger (invisible when idle, zero distraction on projection) */
@@ -364,25 +390,24 @@
       right: 18px;
       bottom: 18px;
       z-index: 20;
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      background: rgba(9, 15, 34, 0.72);
+      background: rgba(12, 18, 34, 0.85);
       border: 1px solid rgba(148, 163, 184, 0.28);
       color: #e2e8f0;
-      font-size: 16px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(10px);
       opacity: 0;
-      transition: opacity 0.3s, border-color 0.2s, background 0.2s;
+      transition: opacity 0.28s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
 
     .corner-fs-btn.awake,
-    .corner-fs-btn:hover {
-      opacity: 0.78;
+    .corner-fs-btn:hover,
+    .corner-fs-btn:focus-visible {
+      opacity: 0.85;
     }
 
     .corner-fs-btn:hover {
@@ -392,16 +417,19 @@
     }
 
     .dock-btn {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.24);
       color: #e2e8f0;
-      padding: 6px 12px;
+      padding: 7px 13px;
       border-radius: 99px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       font-family: inherit;
     }
 
@@ -485,37 +513,49 @@
     <p>手机扫描左下角二维码，写下一句你的真实想法</p>
   </div>
 
-  <!-- QR Card -->
-  <div class="qr-card" id="elQrCard" title="点击放大 / 缩小二维码">
+  <!-- QR Card (Pure GPU Transform Zoom, Accessible) -->
+  <div class="qr-card" id="elQrCard" role="button" tabindex="0" aria-label="点击放大或缩小扫码二维码" title="点击放大 / 缩小二维码">
     <div class="qr-img-box">
       <img id="elQrImg" alt="扫码参与互动二维码" />
     </div>
-    <div class="qr-title">手机相机 / 微信扫码 · 写下心声</div>
+    <div class="qr-title">
+      <svg class="icon" style="width:20px;height:20px;color:#38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>
+      </svg>
+      <span>扫码参与 · 写下心声</span>
+    </div>
     <div class="qr-url" id="elQrUrl">加载中…</div>
     <div class="qr-warn" id="elQrWarn" style="display:none;">正在连接网络…</div>
   </div>
 
-  <!-- Top 5 Keywords Ribbon (Word Cloud Phase) -->
-  <div class="top-words-ribbon" id="elTopRibbon"></div>
+  <!-- Top Keywords Ribbon (Word Cloud Phase) -->
+  <nav class="top-words-ribbon" id="elTopRibbon" aria-label="热门关键词快捷查看"></nav>
 
   <!-- Hover Tooltip -->
-  <div class="word-tooltip" id="elTooltip"></div>
+  <div class="word-tooltip" id="elTooltip" role="tooltip"></div>
 
-  <!-- Drill-Down Quotes Modal -->
-  <div class="modal-backdrop" id="elModal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="elModalTitle">关键词原句</h3>
-        <button class="dock-btn" id="btnCloseModal">关闭 (Esc)</button>
-      </div>
-      <div class="modal-body" id="elModalBody"></div>
+  <!-- Native Modal Dialog for Keyword Quote Drill-Down -->
+  <dialog class="quote-dialog" id="elModal" closedby="any" aria-labelledby="elModalTitle">
+    <div class="modal-head">
+      <h1 id="elModalTitle">关键词原句</h1>
+      <button type="button" class="dock-btn" id="btnCloseModal" aria-label="关闭弹窗">
+        <svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        <span>关闭 (Esc)</span>
+      </button>
     </div>
-  </div>
+    <div class="modal-body" id="elModalBody"></div>
+  </dialog>
 
   <!-- Discreet Auto-Hide Fullscreen Trigger Only (No Sensitive Admin Controls on Big Screen) -->
-  <button class="corner-fs-btn" id="btnFullscreen" title="全屏投影 (F / F11)">⛶</button>
+  <button type="button" class="corner-fs-btn" id="btnFullscreen" aria-label="切换全屏投影" title="全屏投影 (F / F11)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+    </svg>
+  </button>
 
-  <div class="stage-toast" id="elToast"></div>
+  <div class="stage-toast" id="elToast" role="status" aria-live="polite"></div>
 
   <script>
     "use strict";
@@ -1831,11 +1871,13 @@
         elTopRibbon.classList.remove("show");
         return;
       }
-      elTopRibbon.innerHTML = `<span style="font-size:12px; color:#94a3b8; font-weight:700;">🔥 热门关键词（点击看原句）：</span>`;
+      elTopRibbon.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8;font-weight:700;"><svg class="icon" style="width:14px;height:14px;color:#fbbf24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>热门关键词（点击看原句）</span>`;
       top5.forEach((kw, idx) => {
-        const chip = document.createElement("div");
+        const chip = document.createElement("button");
+        chip.type = "button";
         chip.className = "rank-chip";
-        chip.innerHTML = `<span class="rank-num">#${idx + 1}</span><span>${kw.word}</span><span style="color:#94a3b8; font-size:12px;">×${kw.count}</span>`;
+        chip.innerHTML = `<span class="rank-num">#${idx + 1}</span><span></span><span style="color:#94a3b8;font-size:12px;">×${kw.count}</span>`;
+        chip.children[1].textContent = kw.word;
         chip.onclick = () => openWordModal(kw);
         elTopRibbon.appendChild(chip);
       });
@@ -1861,11 +1903,20 @@
           elModalBody.appendChild(div);
         });
       }
-      elModal.classList.add("show");
+      if (!elModal.open) elModal.showModal();
     }
 
-    document.getElementById("btnCloseModal").onclick = () => elModal.classList.remove("show");
-    elModal.onclick = (e) => { if (e.target === elModal) elModal.classList.remove("show"); };
+    document.getElementById("btnCloseModal").onclick = () => { if (elModal.open) elModal.close(); };
+    // Progressive fallback for browsers without native <dialog closedby="any"> light-dismiss
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutside = (e) => {
+        const r = elModal.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      elModal.addEventListener("pointerdown", (e) => { pressedOutside = isOutside(e); });
+      elModal.addEventListener("pointerup", (e) => { if (pressedOutside && isOutside(e) && elModal.open) elModal.close(); });
+    }
 
     let lastQrUrl = "";
     function syncDomFromState() {
@@ -1979,9 +2030,15 @@
     const toggleConstellationStyle = () => {
       const next = stage.config.constellationStyle === "2d" ? "3d" : "2d";
       postConfig({ visualMode: "constellation", constellationStyle: next });
-      showToast(next === "3d" ? "已切换为 3D 旋转球体星河 🌐" : "已切换为 2D 平面星河 🌌");
+      showToast(next === "3d" ? "已切换为 3D 旋转球体星河" : "已切换为 2D 平面星河");
     };
     elQrCard.onclick = toggleQr;
+    elQrCard.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleQr();
+      }
+    });
 
     btnFullscreen.onclick = () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -1990,8 +2047,8 @@
 
     // Silent keyboard shortcuts for podium operator (invisible to audience)
     window.addEventListener("keydown", (e) => {
+      if (elModal.open) return;
       if (e.code === "Escape") {
-        elModal.classList.remove("show");
         if (stage.config.qrExpanded) postConfig({ qrExpanded: false });
       } else if (e.code === "Enter") {
         e.preventDefault();

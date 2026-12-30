@@ -2,204 +2,391 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>扫码互动 · 写下你的心声</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>现场互动 · 写下你的想法</title>
   <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #050814;
+      --bg-surface: #0c1222;
+      --bg-elevated: #111a2e;
+      --bg-input: #070d1a;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-default: rgba(148, 163, 184, 0.28);
+      --border-accent: rgba(56, 189, 248, 0.55);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      --live: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-pill: 9999px;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100dvh;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 85% 42% at 50% -6%, rgba(56, 189, 248, 0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 36% at 88% 12%, rgba(99, 102, 241, 0.12) 0%, transparent 60%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "HarmonyOS Sans SC", system-ui, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
-      min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #15224a 0%, #070d20 55%, #030612 100%);
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 22px 16px 32px;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
     }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
     .wrap {
       width: 100%;
-      max-width: 440px;
+      max-width: 448px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
     }
+
     .hero {
       text-align: center;
-      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
     }
-    .badge {
+
+    .live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      color: #7dd3fc;
+      gap: 8px;
+      background: rgba(12, 18, 34, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #bae6fd;
       font-size: 12px;
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 99px;
-      margin-bottom: 10px;
+      font-weight: 600;
+      padding: 5px 13px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.2px;
+      font-variant-numeric: tabular-nums;
     }
-    .dot {
+
+    .live-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 8px #34d399;
+      background: var(--live);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+      animation: livePulse 2s ease-in-out infinite;
     }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
     h1 {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
-      line-height: 1.35;
-      background: linear-gradient(90deg, #fff, #bae6fd, #ddd6fe);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      text-wrap: balance;
     }
+
     .prompt {
       font-size: 14px;
-      color: #cbd5e1;
-      line-height: 1.55;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 38ch;
+      text-wrap: pretty;
     }
+
     .card {
-      background: rgba(15, 23, 48, 0.82);
-      border: 1px solid rgba(96, 165, 250, 0.28);
-      border-radius: 18px;
-      padding: 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      gap: 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
-    .field-label {
-      font-size: 13px;
-      color: #94a3b8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    textarea {
-      width: 100%;
-      min-height: 126px;
-      background: rgba(6, 11, 26, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 12px;
-      padding: 12px 14px;
-      color: #ffffff;
-      font-size: 16px;
-      line-height: 1.55;
-      resize: none;
-      outline: none;
-      font-family: inherit;
-    }
-    textarea:focus, input:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
-    }
-    input[type="text"] {
-      width: 100%;
-      background: rgba(6, 11, 26, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #f8fafc;
-      font-size: 14px;
-      outline: none;
-      font-family: inherit;
-    }
-    .submit-btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #fff;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.32);
-      cursor: pointer;
-      transition: transform 0.12s, opacity 0.15s;
-      font-family: inherit;
-    }
-    .submit-btn:active { transform: scale(0.98); }
-    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .status-box {
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
-      line-height: 1.5;
-      display: none;
-      text-align: center;
-    }
-    .status-box.ok {
-      display: block;
-      background: rgba(34, 197, 94, 0.16);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #86efac;
-    }
-    .status-box.err {
-      display: block;
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-    }
-    .status-box.info {
-      display: block;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.4);
-      color: #fde047;
-    }
-    .history {
+
+    .field {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .history-item {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-left: 3px solid #38bdf8;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 13px;
-      color: #e2e8f0;
-      line-height: 1.45;
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.15s ease;
+    }
+
+    .counter.near-limit { color: #fbbf24; }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 16px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    textarea {
+      min-height: 128px;
+      padding: 13px 14px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    input[type="text"] {
+      min-height: 46px;
+      padding: 10px 14px;
+    }
+
+    textarea::placeholder, input::placeholder {
+      color: #64748b;
+    }
+
+    textarea:focus-visible, input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    textarea[aria-invalid="true"] {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 50px;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent-grad);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.28);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      transition: filter 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .submit-btn:active:not(:disabled) { transform: scale(0.985); }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-box {
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-box.ok {
+      display: flex;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.38);
+      color: #86efac;
+    }
+
+    .status-box.err {
+      display: flex;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      color: #fca5a5;
+    }
+
+    .status-box.info {
+      display: flex;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+
+    .history {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-inline-start: 2px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
     .footer-note {
       text-align: center;
       font-size: 12px;
-      color: #64748b;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot, .spinner { animation: none; }
+      * { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hero">
-      <div class="badge"><span class="dot"></span><span id="elLiveCount">现场实时互动中</span></div>
-      <h1 id="elTitle">现场演讲互动</h1>
-      <p class="prompt" id="elPrompt">写下一句你此刻最真实的心声，实时登上大屏幕！</p>
-    </div>
-
-    <div class="card">
-      <div class="field-label">
-        <span>写下你的一句话</span>
-        <span id="elCounter">0 / 60</span>
+  <main class="wrap">
+    <header class="hero">
+      <div class="live-pill">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="elLiveCount">现场实时互动中</span>
       </div>
-      <textarea id="txtInput" placeholder="例如：保持好奇，勇敢表达，期待今天的精彩分享！" maxlength="60"></textarea>
+      <h1 id="elTitle">现场实时互动 · 写下你的想法</h1>
+      <p class="prompt" id="elPrompt">写下一句你此刻最真实的想法，实时点亮互动大屏</p>
+    </header>
 
-      <input type="text" id="nickInput" placeholder="昵称 / 团队（选填，留空则匿名上屏）" maxlength="12" />
+    <form class="card" id="submitForm" novalidate>
+      <div class="field">
+        <div class="field-header">
+          <label for="txtInput">写下你的一句话</label>
+          <span class="counter" id="elCounter" aria-live="off">0 / 60</span>
+        </div>
+        <textarea
+          id="txtInput"
+          name="text"
+          placeholder="例如：保持好奇，勇敢表达，期待今天的精彩分享！"
+          maxlength="60"
+          enterkeyhint="send"
+          aria-describedby="statusBox"
+          required
+        ></textarea>
+      </div>
 
-      <button class="submit-btn" id="btnSubmit">🚀 发送到大屏幕</button>
+      <div class="field">
+        <label for="nickInput">昵称 / 团队（选填，留空则匿名上屏）</label>
+        <input
+          type="text"
+          id="nickInput"
+          name="nick"
+          placeholder="如：前端小组 · 小明"
+          maxlength="12"
+          autocomplete="nickname"
+          enterkeyhint="done"
+        />
+      </div>
 
-      <div class="status-box" id="statusBox"></div>
-    </div>
+      <button type="submit" class="submit-btn" id="btnSubmit">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>
+        </svg>
+        <span id="btnSubmitLabel">发送到大屏幕</span>
+      </button>
 
-    <div class="history" id="historyWrap" style="display:none;">
-      <div style="font-size:12px; color:#94a3b8; padding-left:4px;">我已发送的心声：</div>
-      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    </div>
+      <div class="status-box" id="statusBox" role="status" aria-live="polite"></div>
+    </form>
 
-    <div class="footer-note">系统会自动提炼大家的高频关键词生成大屏词云</div>
-  </div>
+    <section class="history" id="historyWrap" style="display:none;" aria-label="我已发送的留言">
+      <div class="history-title">
+        <svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>我已发送的心声</span>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <footer class="footer-note">
+      <svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+      </svg>
+      <span>系统将自动提炼全场高频关键词并生成大屏词云</span>
+    </footer>
+  </main>
 
   <script>
     "use strict";
@@ -215,6 +402,7 @@
       return id;
     }
 
+    const submitForm = document.getElementById("submitForm");
     const elTitle = document.getElementById("elTitle");
     const elPrompt = document.getElementById("elPrompt");
     const elLiveCount = document.getElementById("elLiveCount");
@@ -226,12 +414,25 @@
     const historyWrap = document.getElementById("historyWrap");
     const historyList = document.getElementById("historyList");
 
+    const SEND_ICON = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg>`;
+    const STATUS_ICONS = {
+      ok: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+      err: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+      info: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`
+    };
+
     let maxLen = 60;
     let isSubmitting = false;
 
+    function setButtonState(label, loading = false, disabled = false) {
+      btnSubmit.disabled = disabled;
+      btnSubmit.innerHTML = `${loading ? '<span class="spinner" aria-hidden="true"></span>' : SEND_ICON}<span>${label}</span>`;
+    }
+
     function setStatus(type, msg) {
       statusBox.className = "status-box " + type;
-      statusBox.textContent = msg;
+      statusBox.innerHTML = `${STATUS_ICONS[type] || ""}<span></span>`;
+      statusBox.querySelector("span").textContent = msg;
     }
 
     function renderHistory() {
@@ -259,8 +460,24 @@
       renderHistory();
     }
 
+    function updateCounter() {
+      const len = txtInput.value.length;
+      elCounter.textContent = `${len} / ${maxLen}`;
+      elCounter.classList.toggle("near-limit", len >= Math.floor(maxLen * 0.85));
+    }
+
     txtInput.addEventListener("input", () => {
-      elCounter.textContent = `${txtInput.value.length} / ${maxLen}`;
+      updateCounter();
+      if (txtInput.getAttribute("aria-invalid") === "true" && txtInput.value.trim().length >= 2) {
+        txtInput.removeAttribute("aria-invalid");
+      }
+    });
+
+    txtInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        submitForm.requestSubmit();
+      }
     });
 
     const INLINED_INFO = /*__INIT_INFO__*/null;
@@ -272,13 +489,12 @@
       if (data.maxLength) {
         maxLen = data.maxLength;
         txtInput.maxLength = maxLen;
-        elCounter.textContent = `${txtInput.value.length} / ${maxLen}`;
+        updateCounter();
       }
       elLiveCount.textContent = `已有 ${data.approvedCount || 0} 条心声上屏`;
       if (data.phase === "wordcloud" && !data.allowSubmissionWhenCloud) {
-        btnSubmit.disabled = true;
-        btnSubmit.textContent = "本轮收集已结束";
-        setStatus("info", "互动收集已结束，快抬头看大屏幕的关键词词云吧 ✨");
+        setButtonState("本轮收集已结束", false, true);
+        setStatus("info", "互动收集已结束，请抬头观看大屏幕生成的关键词词云");
       }
     }
 
@@ -315,17 +531,19 @@
       }
     }
 
-    btnSubmit.addEventListener("click", async () => {
+    submitForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
       if (isSubmitting) return;
       const text = txtInput.value.trim();
       if (text.length < 2) {
-        setStatus("err", "再多写几个字吧（至少 2 个字）");
+        txtInput.setAttribute("aria-invalid", "true");
+        txtInput.focus();
+        setStatus("err", "再多写几个字吧（至少输入 2 个字）");
         return;
       }
 
       isSubmitting = true;
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = "正在发送到星河大屏…";
+      setButtonState("正在发送到星河大屏…", true, true);
 
       try {
         const data = await sendWithRetry({
@@ -336,23 +554,21 @@
         if (data.ok) {
           pushHistory(text);
           txtInput.value = "";
-          elCounter.textContent = `0 / ${maxLen}`;
-          setStatus("ok", data.message || "发送成功！快抬头看大屏幕 ✨");
+          txtInput.removeAttribute("aria-invalid");
+          updateCounter();
+          setStatus("ok", data.message || "发送成功，快抬头看看大屏幕！");
           if (data.remaining === 0) {
-            btnSubmit.textContent = "已达到本轮发送上限 ✨";
+            setButtonState("已达到本轮发送上限", false, true);
             return;
           }
-          btnSubmit.textContent = "🚀 再发一条心声";
-          btnSubmit.disabled = false;
+          setButtonState("再发一条心声", false, false);
         } else {
           setStatus(data.code === "CLOSED" ? "info" : "err", data.message || "发送失败，请重试");
-          btnSubmit.textContent = data.code === "CLOSED" ? "本轮收集已结束" : "🚀 发送到大屏幕";
-          btnSubmit.disabled = data.code === "CLOSED";
+          setButtonState(data.code === "CLOSED" ? "本轮收集已结束" : "发送到大屏幕", false, data.code === "CLOSED");
         }
       } catch {
-        setStatus("err", "网络波动发送超时，请再点一次发送（你的文字还保留着）");
-        btnSubmit.textContent = "🚀 重新发送";
-        btnSubmit.disabled = false;
+        setStatus("err", "网络波动发送超时，请再点一次发送（内容已保留）");
+        setButtonState("重新发送", false, false);
       } finally {
         isSubmitting = false;
       }
